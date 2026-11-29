@@ -11,6 +11,8 @@ test("customer, staff and supplier share one project and terrain editor works", 
   await page.goto("http://127.0.0.1:4173/?api=" + encodeURIComponent(api), { waitUntil: "domcontentloaded", timeout: 30000 });
   await expect(page.locator("#main")).toContainText("Uw bericht aan Thimo", { timeout: 30000 });
   await expect(page.locator("#thimoChatPanel")).toBeVisible();
+  await expect(page.locator(".workspace-launchpad")).toBeVisible();
+  await expect(page.locator(".launch-tile")).toHaveCount(3);
   await expect(page.locator("#chatInput")).toBeVisible();
   console.log("CHECKPOINT client loaded");
   // init() renders the client shell before the asynchronous /api/auth and /api/state handshake completes.
@@ -36,6 +38,7 @@ test("customer, staff and supplier share one project and terrain editor works", 
   await page.locator("#roleSelect").selectOption("staff");
   await expect(page.locator("#main")).toContainText("Goedemiddag, projectteam", {timeout:30000});
   console.log("CHECKPOINT staff loaded");
+  await expect(page.locator(".launch-tile")).toHaveCount(5);
   await page.locator("#nav [data-page=knowledge]").evaluate(el => el.click());
   await expect(page.locator("#main")).toContainText("Moederinformatie");
   await expect(page.locator("#main")).toContainText("Positionering Thimo365");
@@ -80,6 +83,7 @@ test("customer, staff and supplier share one project and terrain editor works", 
 
   await page.locator("#roleSelect").selectOption("supplier");
   await expect(page.locator("#main")).toContainText("Uw leverancierswerkplaats", {timeout:30000});
+  await expect(page.locator(".launch-tile")).toHaveCount(5);
   await expect(page.locator("#main")).toContainText("Levering aanmelden");
   await expect(page.locator("#main")).toContainText("Technische documentatie");
   await expect(page.locator("#main")).toContainText("Vraagstukken");
