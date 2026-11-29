@@ -206,3 +206,5 @@ main{max-width:1760px;padding-top:28px}
 .database-picker select{min-width:145px}
 .database-picker select option[value="demo"]{font-weight:700}
 @media(max-width:980px){.database-picker{display:none}}
+
+.location-map-card{margin-top:18px}.location-map{height:430px;width:100%;border-radius:16px;overflow:hidden;border:1px solid #dfe1ec;background:#e8ece8}.location-map-card .metric-row{align-items:flex-start;gap:14px}@media(max-width:760px){.location-map{height:340px}.location-map-card .metric-row{display:block}.location-map-card .metric-row button{margin-top:10px}}
