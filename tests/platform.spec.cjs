@@ -65,20 +65,24 @@ test("customer, staff and supplier share one project and terrain editor works", 
   await page.mouse.up();
   await expect.poll(async()=>page.locator("#unitX").inputValue()).not.toBe(xBeforeDrag);
   
-  // The whole geographic terrain moves and rotates as one fixed layout.
+  // Only one terrain rotation handle remains; units have no individual white handles.
   const siteBoundary = page.locator("#locationMap .map-site-boundary");
   await expect(siteBoundary).toBeVisible();
-  const unitPositionsBefore = await page.locator("#locationMap .map-unit-shape").evaluateAll(nodes => nodes.map(n => n.getAttribute("points")));
-  await page.locator("#mapRotateRight").click();
-  await expect.poll(async()=>page.locator("#locationMap .map-site-boundary").getAttribute("points")).not.toBe(null);
-  const unitPositionsAfterRotation = await page.locator("#locationMap .map-unit-shape").evaluateAll(nodes => nodes.map(n => n.getAttribute("points")));
-  expect(unitPositionsAfterRotation).toHaveLength(unitPositionsBefore.length);
-  const siteBox = await page.locator("#locationMap .map-site-boundary").boundingBox();
-  await page.mouse.move(siteBox.x + siteBox.width/2, siteBox.y + siteBox.height/2);
+  await expect(page.locator("#locationMap .leaflet-marker-icon")).toHaveCount(1);
+  const unitCount = await page.locator("#locationMap .map-unit-shape").count();
+  await page.locator("#mapRotation").fill("37");
+  await expect(page.locator("#mapRotationValue")).toContainText("37°");
+  await expect(page.locator("#locationMap .map-unit-shape")).toHaveCount(unitCount);
+  // Drag the single purple handle to rotate the complete site freely.
+  const mapBox = await page.locator("#locationMap").boundingBox();
+  const terrainBox = await siteBoundary.boundingBox();
+  const handleBox = await page.locator("#locationMap .leaflet-marker-icon").boundingBox();
+  await page.mouse.move(handleBox.x + handleBox.width/2, handleBox.y + handleBox.height/2);
   await page.mouse.down();
-  await page.mouse.move(siteBox.x + siteBox.width/2 + 35, siteBox.y + siteBox.height/2 + 22, {steps:5});
+  await page.mouse.move(mapBox.x + mapBox.width/2 + 95, mapBox.y + mapBox.height/2, {steps:8});
   await page.mouse.up();
-  await expect(page.locator("#locationMap .map-site-boundary")).toBeVisible();
+  await expect(page.locator("#mapRotationValue")).not.toContainText("37°");
+  await expect(page.locator("#locationMap .map-unit-shape")).toHaveCount(unitCount);
   // Staff sees the same project and can edit its product cost components.
   await page.locator("#roleSelect").selectOption("staff");
   await expect(page.locator("#main")).toContainText("Goedemiddag, projectteam", {timeout:30000});
