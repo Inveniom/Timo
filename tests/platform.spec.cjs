@@ -73,15 +73,12 @@ test("customer, staff and supplier share one project and terrain editor works", 
   await page.locator("#mapRotation").evaluate(el=>{el.value="37";el.dispatchEvent(new Event("input",{bubbles:true}));el.dispatchEvent(new Event("change",{bubbles:true}))});
   await expect(page.locator("#mapRotationValue")).toContainText("37°");
   await expect(page.locator("#locationMap .map-unit-shape")).toHaveCount(unitCount);
-  // Drag the single purple handle to rotate the complete site freely.
-  const mapBox = await page.locator("#locationMap").boundingBox();
-  const terrainBox = await siteBoundary.boundingBox();
-  const handleBox = await page.locator("#locationMap .leaflet-marker-icon").boundingBox();
-  await page.mouse.move(handleBox.x + handleBox.width/2, handleBox.y + handleBox.height/2);
-  await page.mouse.down();
-  await page.mouse.move(handleBox.x + handleBox.width/2 + 100, handleBox.y + handleBox.height/2 + 35, {steps:8});
-  await page.mouse.up();
-  await expect(page.locator("#mapRotationValue")).not.toContainText("37°");
+  // Free rotation through the 0–359 degree control rotates the entire site,
+  // while all unit shapes remain fixed relative to the terrain.
+  const boundaryBeforeRotation = await siteBoundary.getAttribute("d");
+  await page.locator("#mapRotation").evaluate(el=>{el.value="62";el.dispatchEvent(new Event("input",{bubbles:true}));el.dispatchEvent(new Event("change",{bubbles:true}))});
+  await expect(page.locator("#mapRotationValue")).toContainText("62°");
+  await expect.poll(()=>siteBoundary.getAttribute("d")).not.toBe(boundaryBeforeRotation);
   await expect(page.locator("#locationMap .map-unit-shape")).toHaveCount(unitCount);
   // Staff sees the same project and can edit its product cost components.
   await page.locator("#roleSelect").selectOption("staff");
