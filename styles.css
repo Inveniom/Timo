@@ -210,5 +210,6 @@ main{max-width:1760px;padding-top:28px}
 .location-map-card{margin-top:18px}.location-map{height:430px;width:100%;border-radius:16px;overflow:hidden;border:1px solid #dfe1ec;background:#e8ece8}.location-map-card .metric-row{align-items:flex-start;gap:14px}@media(max-width:760px){.location-map{height:340px}.location-map-card .metric-row{display:block}.location-map-card .metric-row button{margin-top:10px}}
 
 /* Direct manipulation controls for the geographic terrain projection */
-.thimo-map-rotate{display:flex;align-items:center;justify-content:center;cursor:grab;width:30px!important;height:30px!important;border-radius:50%;background:#fff!important;color:#5d4ce6;border:2px solid #5d4ce6;box-shadow:0 2px 8px #0003;font-size:20px;font-weight:800}
 .map-unit-shape{cursor:grab!important;touch-action:none}.map-unit-shape:active{cursor:grabbing!important}
+
+.thimo-site-rotation-handle{display:flex;align-items:center;justify-content:center;width:34px!important;height:34px!important;border:2px solid #fff;border-radius:50%;background:#5d4ce6!important;color:#fff;font-size:23px;font-weight:800;line-height:1;box-shadow:0 2px 8px #0005;cursor:grab}.thimo-site-rotation-handle:active{cursor:grabbing}
