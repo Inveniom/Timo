@@ -71,6 +71,8 @@ test("customer, staff and supplier share one project and terrain editor works", 
   await page.locator("#main [data-action=new-task]").click();
   await page.locator("#modal input[name=title]").fill("Browser test · montagecontrole");
   await page.locator('#modal [data-choice-group="projectId"] [data-choice-value="p-parkzicht"]').click();
+  // Phase and notes are intentionally grouped under the collapsed advanced section.
+  await page.locator("#quickTaskForm details summary").click();
   await page.locator('#modal [data-choice-group="phase"] [data-choice-value="5"]').click();
   await page.locator("#modal input[name=owner]").fill("Projectregie");
   await page.locator("#modal input[name=due]").fill("2026-12-15");
