@@ -267,7 +267,7 @@ main{max-width:1760px;padding-top:28px}
 .simple-plan-toolbar h2{margin:4px 0;font:800 22px Manrope;letter-spacing:-.6px}
 .simple-plan-toolbar .head-actions{display:flex;gap:9px;flex-wrap:wrap}
 .simple-plan-toolbar input,.simple-plan-toolbar select{border:1px solid var(--line);background:#fff;border-radius:11px;padding:10px 12px;min-width:190px;color:var(--ink)}
-.simple-task-board{display:grid;grid-template-columns:repeat(4,minmax(220px,1fr));gap:13px;align-items:start;overflow-x:auto;padding:2px 2px 16px}
+.simple-task-board{display:grid;grid-template-columns:repeat(5,minmax(205px,1fr));gap:13px;align-items:start;overflow-x:auto;padding:2px 2px 16px}
 .task-lane{background:#eef1ec;border:1px solid #e4e9e1;border-radius:17px;min-width:220px;min-height:290px;overflow:hidden;transition:background .15s,border-color .15s}
 .task-lane.drag-over{background:#e5efd9;border:2px dashed #85a75a}
 .task-lane-head{padding:15px 14px 12px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #dfe5dc}
