@@ -122,7 +122,7 @@ test("customer, staff and supplier share one project and terrain editor works", 
   await expect(page.locator("#main")).toContainText("Projectcockpit");
   await page.locator("#contextSelect").selectOption("p-parkzicht");
   await page.locator("#nav [data-page=products]").evaluate(el => el.click());
-  await expect(page.locator("#main")).toContainText("Financiën per unit en onderdeel");
+  await expect(page.locator("#main")).toContainText("Financiën per onderdeel");
   await expect(page.locator("#main [data-edit-cost]").first()).toBeVisible();
   await page.locator("#main [data-edit-cost]").first().click();
   await page.locator("#modal input[name=cost]").fill("12345");
