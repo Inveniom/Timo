@@ -299,5 +299,5 @@ main{max-width:1760px;padding-top:28px}
 .simple-task-actions{display:flex;gap:5px;flex-wrap:wrap;margin-top:9px}
 .simple-task-actions .btn{font-size:9px;padding:6px 8px}
 .simple-plan-footer{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:16px 2px;color:var(--muted);font-size:11px}
-@media(max-width:980px){.simple-plan-summary{grid-template-columns:repeat(3,1fr)}.simple-plan-summary .simple-plan-tip{grid-column:1/-1}.simple-task-board{grid-template-columns:repeat(4,minmax(235px,1fr))}}
+@media(max-width:980px){.simple-plan-summary{grid-template-columns:repeat(3,1fr)}.simple-plan-summary .simple-plan-tip{grid-column:1/-1}.simple-task-board{grid-template-columns:repeat(5,minmax(205px,1fr))}}
 @media(max-width:600px){.simple-plan-summary{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.simple-plan-summary>div{padding:11px}.simple-plan-summary>div>b{font-size:24px}.simple-plan-toolbar .head-actions{width:100%}.simple-plan-toolbar input,.simple-plan-toolbar select{min-width:0;flex:1}.simple-plan-footer .btn{width:100%}}
