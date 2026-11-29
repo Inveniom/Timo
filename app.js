@@ -99,9 +99,7 @@ function bindLocationMap(){
  const local=(latlng)=>{const z=map.getZoom(),base=map.project(origin,z),v=map.project(latlng,z),scale=scaleAt();return {east:(v.x-base.x)/scale,north:(base.y-v.y)/scale}};
  const centerOf=u=>{const d=dims();return {east:(Number(u.x)-d.siteCenterX)/d.editorScale,north:(d.siteCenterY-Number(u.y))/d.editorScale}};
  const unitCorners=u=>{const d=dims(),c=centerOf(u),rot=(Number(u.rotation)||0)%180!==0,halfE=(rot?product(p).width:product(p).length)/2,halfN=(rot?product(p).length:product(p).width)/2;return [point(c.east-halfE,c.north-halfN),point(c.east+halfE,c.north-halfN),point(c.east+halfE,c.north+halfN),point(c.east-halfE,c.north+halfN)]};
- const syncSelection=()=>{const u=p.layout.find(x=>x.id===selectedUnit);if(selectedLabel)selectedLabel.textContent=u?"Geselecteerd: "+u.id.toUpperCase()+" · "+(Number(u.rotation)||0)+"°":"Selecteer een unit op de kaart";};
- 
- const selectUnit=u=>{selectedUnit=u.id;syncSelection();unitLayers.forEach((v,id)=>v.shape.setStyle({color:id===u.id?"#ff765e":"#405f32",weight:id===u.id?4:2,fillColor:id===u.id?"#ff765e":"#d5ff62"}));};
+ const syncSelection=()=>{if(selectedLabel)selectedLabel.textContent="Hele terrein geselecteerd · alle units blijven vast op hun plek";};
  const draw=()=>{
   if(!origin)return;overlay.clearLayers();const d=dims(),boundary=[point(-d.sw/2,-d.sh/2),point(d.sw/2,-d.sh/2),point(d.sw/2,d.sh/2),point(-d.sw/2,d.sh/2)];
   const site=L.polygon(boundary,{className:"map-site-boundary",color:"#5d4ce6",weight:4,fillColor:"#a79cff",fillOpacity:.16}).addTo(overlay).bindTooltip("HELE TERREIN · "+d.sw+" × "+d.sh+" m");site.on("mousedown",ev=>{activeDrag={start:local(ev.latlng),initial:{east:Number(p.geoTransform.east)||0,north:Number(p.geoTransform.north)||0}};map.dragging.disable();L.DomEvent.stop(ev.originalEvent)});
