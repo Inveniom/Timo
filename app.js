@@ -103,7 +103,7 @@ function bindLocationMap(){
  const locate=async(forceCenter=false)=>{
   const street=String(p.address||"").trim(),city=String(p.city||"").trim();
   if(!street||!city){status.textContent="Vul eerst straat, huisnummer en plaats in bij Logistiek of uw projectuitgangspunten.";return}
-  const q=[street,city,"Nederland"].join(", "),houseMatch=street.match(/(?:^|\\s)(\\d+[a-zA-Z]?(?:-\\d+[a-zA-Z]?)?)\\s*$/),house=houseMatch?norm(houseMatch[1]):"",roadInput=houseMatch?street.slice(0,houseMatch.index).trim():street;
+  const q=[street,city,"Nederland"].join(", "),houseMatch=street.match(/(?:^|\s)(\d+[a-zA-Z]?(?:-\d+[a-zA-Z]?)?)\s*$/),house=houseMatch?norm(houseMatch[1]):"",roadInput=houseMatch?street.slice(0,houseMatch.index).trim():street;
   status.textContent="Exact adres wordt gecontroleerd…";
   try{
    const params=new URLSearchParams({format:"jsonv2",addressdetails:"1",limit:"8",country:"Netherlands",street:street,city:city});
