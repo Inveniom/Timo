@@ -145,10 +145,11 @@ test("customer, staff and supplier share one project and terrain editor works", 
   await page.locator("#quickTaskForm details summary").click();
   await page.locator('#modal [data-choice-group="phase"] [data-choice-value="5"]').click();
   await page.locator("#modal input[name=owner]").fill("Projectregie");
+  await page.locator("#modal input[name=startDate]").fill("2026-12-10");
   await page.locator("#modal input[name=due]").fill("2026-12-15");
-  await page.locator('#modal [data-choice-group="priority"] [data-choice-value="Hoog"]').click();
-  await page.locator('#modal [data-choice-group="status"] [data-choice-value="Nog niet gestart"]').click();
-  await page.locator('#modal [data-choice-group="supplierId"] [data-choice-value="s-1"]').click();
+  await page.locator('#modal [data-quick-group="priority"] [data-choice-value="Hoog"]').click();
+  await page.locator('#modal [data-quick-group="status"] [data-choice-value="Nog niet gestart"]').click();
+  await page.locator('#modal [data-quick-group="supplierId"] [data-choice-value="s-1"]').click();
   await page.locator("#modalSave").click();
   await expect(page.locator("#modal")).not.toBeVisible();
 
