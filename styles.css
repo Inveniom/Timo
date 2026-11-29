@@ -202,3 +202,7 @@ main{max-width:1760px;padding-top:28px}
 .supplier-empty p{margin:7px 0 0;color:#7d8b81;font-size:12px}
 @media(max-width:900px){.gantt-row{grid-template-columns:1fr;gap:8px}.gantt-status{justify-content:space-between}.supplier-task-grid{grid-template-columns:1fr}}
 @media(max-width:560px){.gantt-card{padding:14px}.gantt-card .head-actions,.gantt-card .head-actions input,.gantt-card .head-actions select{width:100%}.planning-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.database-picker select{min-width:145px}
+.database-picker select option[value="demo"]{font-weight:700}
+@media(max-width:980px){.database-picker{display:none}}
