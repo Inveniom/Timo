@@ -87,8 +87,8 @@ test("customer, staff and supplier share one project and terrain editor works", 
   // The simplified staff planner is a drag-and-drop board with inline editing.
   await page.locator("#nav [data-page=planning]").click();
   await expect(page.locator("#planningBoard .task-lane")).toHaveCount(5);
-  await expect(page.locator("#planningBoard [data-task-card]").first()).toBeVisible();
-  const taskCard=page.locator('#planningBoard [data-task-lane="Nog niet gestart"] [data-task-card]').first();
+  const taskCard=page.locator('#planningBoard [data-task-lane="Nog niet gestart"] [data-task-card]:visible').first();
+  await expect(taskCard).toBeVisible();
   const taskId=await taskCard.getAttribute("data-task-card");
   await taskCard.locator('[data-task-owner]').fill("Test projectregisseur");
   await taskCard.locator('[data-task-owner]').press("Tab");
