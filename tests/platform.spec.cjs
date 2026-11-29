@@ -81,6 +81,19 @@ test("customer, staff and supplier share one project and terrain editor works", 
   await page.locator('#modal [data-choice-group="supplierId"] [data-choice-value="s-1"]').click();
   await page.locator("#modalSave").click();
   await expect(page.locator("#modal")).not.toBeVisible();
+
+  // Verify that staff can reopen and edit the task, including its quick-choice controls.
+  await page.locator("#main [data-edit-task]").filter({has:page.locator("text=Browser test · montagecontrole")}).click();
+  await expect(page.locator("#quickTaskForm input[name=title]")).toBeEditable();
+  await page.locator("#quickTaskForm input[name=title]").fill("Bewerkbare demo taak");
+  await page.locator("#quickTaskForm input[name=owner]").fill("Test projectleider");
+  await page.locator('#modal [data-quick-group="priority"] [data-choice-value="Kritiek"]').click();
+  await page.locator('#modal [data-quick-group="status"] [data-choice-value="In behandeling"]').click();
+  await page.locator("#quickTaskForm details summary").click();
+  await page.locator("#quickTaskForm textarea[name=notes]").fill("Aangepaste werkinstructie.");
+  await page.locator("#modalSave").click();
+  await expect(page.locator("#modal")).not.toBeVisible();
+  await expect(page.locator("#main")).toContainText("Bewerkbare demo taak");
   await page.waitForTimeout(3000);
 
   await page.locator("#roleSelect").selectOption("supplier");
@@ -107,22 +120,6 @@ test("customer, staff and supplier share one project and terrain editor works", 
   await expect(page.locator("#modal input[name=title]")).toHaveValue("Aanlevering: Technische datasheet");
   await page.locator("#modalCancel").click();
   console.log("CHECKPOINT supplier loaded with AI Partnercoach and handover checklist");
-  await page.locator("#nav [data-page=tasks]").click();
-  await expect(page.locator("#main")).toContainText("Eerste maakbaarheidstoets", { timeout: 10000 });
-  const firstTask = page.locator("#main [data-edit-task]").first();
-  await firstTask.click();
-  await expect(page.locator("#quickTaskForm input[name=title]")).toBeEditable();
-  await page.locator("#quickTaskForm input[name=title]").fill("Bewerkbare demo taak");
-  await page.locator("#quickTaskForm input[name=owner]").fill("Test projectleider");
-  await page.locator('#modal [data-quick-group="priority"] [data-choice-value="Kritiek"]').click();
-  await page.locator('#modal [data-quick-group="status"] [data-choice-value="In behandeling"]').click();
-  await page.locator("#quickTaskForm details summary").click();
-  await page.locator("#quickTaskForm textarea[name=notes]").fill("Aangepaste werkinstructie.");
-  await page.locator("#modalSave").click();
-  await expect(page.locator("#modal")).not.toBeVisible();
-  await expect(page.locator("#main")).toContainText("Bewerkbare demo taak");
-
-
   // Customer can open the terrain editor, switch floors and drag a module.
   await page.locator("#roleSelect").selectOption("client");
   await expect(page.locator("#main")).toContainText("Kies uw standaardunit");
