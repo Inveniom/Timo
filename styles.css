@@ -162,3 +162,43 @@ main{max-width:1760px;padding-top:28px}
 .requirement-content p{font-size:11px;line-height:1.55;color:#66766d;margin:8px 0}
 .requirement-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 @media(max-width:760px){.supplier-brief-head{flex-direction:column}.supplier-progress{width:100%;box-sizing:border-box}.supplier-requirement-grid{grid-template-columns:1fr}.requirement-content{padding-left:14px}}
+
+
+/* Visual project planning timeline */
+.planning-kpis{margin:0 0 16px}
+.gantt-card{padding:22px;overflow:hidden}
+.gantt-card .metric-row{align-items:center;gap:16px;flex-wrap:wrap}
+.gantt-card .head-actions{display:flex;gap:9px;flex-wrap:wrap}
+.gantt-card .head-actions input,.gantt-card .head-actions select{min-width:170px;padding:10px 12px;border:1px solid #dce5dc;border-radius:10px;background:#fff;color:#243b35}
+.gantt-legend{display:flex;gap:16px;flex-wrap:wrap;padding:12px 0 15px;color:#75847b;font-size:10px}
+.gantt-legend span{display:flex;align-items:center;gap:6px}
+.gantt-legend i{width:12px;height:7px;border-radius:5px;background:#7bb6a0}
+.gantt-legend i.done{background:#b8d86f}.gantt-legend i.blocked{background:#ef9a82}.gantt-legend i.today{width:2px;height:13px;border-radius:0;background:#e36c51}
+.gantt-board{display:flex;flex-direction:column;border-top:1px solid #e8eee8}
+.gantt-row{display:grid;grid-template-columns:minmax(190px,1.05fr) minmax(240px,1.5fr) minmax(170px,.8fr);align-items:center;gap:14px;padding:12px 4px;border-bottom:1px solid #edf1ed}
+.gantt-task{display:flex;min-width:0;flex-direction:column;gap:5px}
+.gantt-task b{font-size:12px;color:#203a32}
+.gantt-task small{font-size:10px;color:#89968d;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gantt-track{height:42px;position:relative;border-radius:9px;background:repeating-linear-gradient(90deg,#f6f8f4 0,#f6f8f4 calc(14.285% - 1px),#e8eee7 calc(14.285% - 1px),#e8eee7 14.285%)}
+.gantt-today{position:absolute;top:0;bottom:0;width:2px;background:#e36c51;z-index:2}
+.gantt-bar{position:absolute;top:8px;height:14px;min-width:22px;border:0;border-radius:8px;background:#73b39a;color:#fff;font-size:10px;cursor:pointer;box-shadow:0 2px 6px #315d4a25}
+.gantt-bar.done{background:#b3d56b;color:#35502c}.gantt-bar.blocked{background:#ef9a82}
+.gantt-date{position:absolute;top:25px;white-space:nowrap;transform:translateX(-20%);font-size:9px;color:#7a8a80}
+.gantt-status{display:flex;align-items:center;justify-content:flex-end;gap:9px}
+.gantt-status .pill{white-space:nowrap}
+.planning-focus{margin-top:16px;padding:20px}
+.planning-focus h2{margin:0 0 12px}
+.gantt-row[hidden]{display:none}
+.supplier-task-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.supplier-task-card{display:flex;flex-direction:column;gap:10px;padding:18px;border:1px solid #e2ebe2;border-radius:16px;background:#fff;box-shadow:0 8px 20px #1d45300a}
+.supplier-task-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.supplier-task-card h3{margin:0;color:#233c34;font:750 17px Manrope;letter-spacing:-.4px}
+.supplier-task-card p{margin:0;color:#708078;font-size:12px;line-height:1.55;min-height:38px}
+.supplier-task-meta{display:flex;gap:14px;flex-wrap:wrap;padding:9px 0;border-top:1px solid #edf1ed;color:#78877e;font-size:10px}
+.supplier-status-label{font-size:10px;font-weight:800;color:#52675b;letter-spacing:.5px}
+.supplier-task-card select{width:100%;padding:10px;border:1px solid #dce6dc;border-radius:10px;background:#f9fbf8;color:#284239}
+.supplier-task-card .btn{align-self:flex-start}
+.supplier-empty{grid-column:1/-1;padding:30px;border:1px dashed #cbd9c8;border-radius:15px;text-align:center;background:#f8fbf6;color:#425b4c}
+.supplier-empty p{margin:7px 0 0;color:#7d8b81;font-size:12px}
+@media(max-width:900px){.gantt-row{grid-template-columns:1fr;gap:8px}.gantt-status{justify-content:space-between}.supplier-task-grid{grid-template-columns:1fr}}
+@media(max-width:560px){.gantt-card{padding:14px}.gantt-card .head-actions,.gantt-card .head-actions input,.gantt-card .head-actions select{width:100%}.planning-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
