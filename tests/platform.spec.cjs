@@ -83,7 +83,7 @@ test("customer, staff and supplier share one project and terrain editor works", 
   await expect(page.locator("#modal")).not.toBeVisible();
 
   // Verify that staff can reopen and edit the task, including its quick-choice controls.
-  await page.locator("#main [data-edit-task]").filter({has:page.locator("text=Browser test · montagecontrole")}).click();
+  await page.locator('#main [data-edit-task]').filter({hasText:"Browser test · montagecontrole"}).click();
   await expect(page.locator("#quickTaskForm input[name=title]")).toBeEditable();
   await page.locator("#quickTaskForm input[name=title]").fill("Bewerkbare demo taak");
   await page.locator("#quickTaskForm input[name=owner]").fill("Test projectleider");
