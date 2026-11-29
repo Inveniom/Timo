@@ -223,7 +223,7 @@ main{max-width:1760px;padding-top:28px}
 .gantt-bar{display:flex;align-items:center;justify-content:center;overflow:visible;min-width:28px;touch-action:none;user-select:none;cursor:grab;z-index:3}
 .gantt-bar:active{cursor:grabbing;z-index:5}
 .gantt-bar-label{font-size:9px;white-space:nowrap;pointer-events:none}
-.gantt-grip{position:absolute;top:-3px;bottom:-3px;width:9px;border-radius:5px;background:#315f4c;border:1px solid #fff;cursor:ew-resize;z-index:4;touch-action:none}
+.gantt-grip{position:absolute;top:-5px;bottom:-5px;width:14px;border-radius:5px;background:#315f4c;border:1px solid #fff;cursor:ew-resize;z-index:4;touch-action:none}
 .gantt-grip.left{left:-3px}.gantt-grip.right{right:-3px}
 .gantt-help{padding:12px 2px 0;color:#77877d;font-size:11px;line-height:1.5}
 @media(max-width:900px){.gantt-axis{grid-template-columns:1fr;gap:4px}.gantt-axis>div:first-child,.gantt-axis>div:last-child{display:none}.gantt-axis-track{margin-bottom:4px}.gantt-bar-label{font-size:8px}}
