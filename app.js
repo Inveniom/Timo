@@ -114,7 +114,7 @@ function bindLocationMap(){
    handle.on("dragend",()=>{const h=local(handle.getLatLng()),c2=centerOf(u);u.rotation=Math.abs(h.east-c2.east)>=Math.abs(h.north-c2.north)?0:90;keepUnitInsideTerrain(u);save();log("Unit gedraaid op geografische kaart: "+u.id);render();notify("Oriëntatie op de kaart opgeslagen: "+u.rotation+"°.");});
    shape.on("click",()=>selectUnit(u));
    shape.on("mousedown",ev=>{
-    selectUnit(u);const start=local(ev.latlng),initial=centerOf(u);activeDrag={u,start,initial};map.dragging.disable();L.DomEvent.stop(ev);
+    selectUnit(u);const start=local(ev.latlng),initial=centerOf(u);activeDrag={u,start,initial};map.dragging.disable();L.DomEvent.stop(ev.originalEvent);
    });
    unitLayers.set(u.id,{shape,handle});
   });
