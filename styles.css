@@ -208,3 +208,8 @@ main{max-width:1760px;padding-top:28px}
 @media(max-width:980px){.database-picker{display:none}}
 
 .location-map-card{margin-top:18px}.location-map{height:430px;width:100%;border-radius:16px;overflow:hidden;border:1px solid #dfe1ec;background:#e8ece8}.location-map-card .metric-row{align-items:flex-start;gap:14px}@media(max-width:760px){.location-map{height:340px}.location-map-card .metric-row{display:block}.location-map-card .metric-row button{margin-top:10px}}
+
+/* Direct manipulation controls for the geographic terrain projection */
+.thimo-map-rotate{background:transparent!important;border:0!important;display:flex;align-items:center;justify-content:center;cursor:grab}
+.thimo-map-rotate div{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#fff;color:#5d4ce6;border:2px solid #5d4ce6;box-shadow:0 2px 8px #0003;font-size:20px;font-weight:800}
+.map-unit-shape{cursor:grab!important;touch-action:none}.map-unit-shape:active{cursor:grabbing!important}
