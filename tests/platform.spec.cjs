@@ -84,30 +84,24 @@ test("customer, staff and supplier share one project and terrain editor works", 
   await page.locator("#roleSelect").selectOption("staff");
   await expect(page.locator("#main")).toContainText("Goedemiddag, projectteam", {timeout:30000});
   console.log("CHECKPOINT staff loaded");
-  // The Gantt timeline is directly manipulable: moving a bar shifts both dates,
-  // resizing its right edge changes the duration and end date.
+  // The simplified staff planner is a drag-and-drop board with inline editing.
   await page.locator("#nav [data-page=planning]").click();
-  await expect(page.locator("#planningBoard .gantt-bar").first()).toBeVisible();
-  let ganttBar = page.locator("#planningBoard .gantt-bar").first();
-  const ganttId = await ganttBar.getAttribute("data-gantt-id");
-  const originalStart = await ganttBar.getAttribute("data-start");
-  const originalEnd = await ganttBar.getAttribute("data-end");
-  let ganttBox = await ganttBar.boundingBox();
-  await page.mouse.move(ganttBox.x + ganttBox.width/2, ganttBox.y + ganttBox.height/2);
-  await page.mouse.down();
-  await page.mouse.move(ganttBox.x + ganttBox.width/2 + 90, ganttBox.y + ganttBox.height/2, {steps:8});
-  await page.mouse.up();
-  ganttBar = page.locator('#planningBoard [data-gantt-id="' + ganttId + '"]');
-  await expect.poll(()=>ganttBar.getAttribute("data-start")).not.toBe(originalStart);
-  await expect.poll(()=>ganttBar.getAttribute("data-end")).not.toBe(originalEnd);
-  const movedEnd = await ganttBar.getAttribute("data-end");
-  // Exact start/end dates are available in the task details.
-  await page.locator('#planningBoard [data-edit-task="' + ganttId + '"]').click();
-  await expect(page.locator('#quickTaskForm input[name="startDate"]')).toBeEditable();
-  await expect(page.locator('#quickTaskForm input[name="due"]')).toBeEditable();
-  await page.locator("#modalCancel").click();
-  await expect(page.locator("#planningBoard .gantt-bar").first()).toBeVisible();
-  console.log("CHECKPOINT draggable Gantt timeline and editable dates work");
+  await expect(page.locator("#planningBoard .task-lane")).toHaveCount(5);
+  await expect(page.locator("#planningBoard [data-task-card]").first()).toBeVisible();
+  const taskCard=page.locator("#planningBoard [data-task-card]").first();
+  const taskId=await taskCard.getAttribute("data-task-card");
+  await taskCard.locator('[data-task-owner]').fill("Test projectregisseur");
+  await taskCard.locator('[data-task-owner]').press("Tab");
+  await expect(page.locator('#planningBoard [data-task-card="'+taskId+'"] [data-task-owner]')).toHaveValue("Test projectregisseur");
+  const deadline=page.locator('#planningBoard [data-task-card="'+taskId+'"] [data-task-date]');
+  await deadline.fill("2026-12-22");
+  await deadline.dispatchEvent("change");
+  await expect(page.locator('#planningBoard [data-task-card="'+taskId+'"] [data-task-date]')).toHaveValue("2026-12-22");
+  await page.locator("#planningBoard [data-action=save-planning]").count().catch(()=>0);
+  await page.locator('#planningBoard [data-task-card="'+taskId+'"]').dragTo(page.locator('#planningBoard [data-task-lane="In behandeling"]'));
+  await expect(page.locator('#planningBoard [data-task-lane="In behandeling"] [data-task-card="'+taskId+'"]')).toBeVisible();
+  await page.locator('[data-action=save-planning]').first().click();
+  console.log("CHECKPOINT simple task board drag/drop, inline date and owner edits work");
   await expect(page.locator(".launch-tile")).toHaveCount(5);
   await page.locator("#nav [data-page=knowledge]").evaluate(el => el.click());
   await expect(page.locator("#main")).toContainText("Moederinformatie");
