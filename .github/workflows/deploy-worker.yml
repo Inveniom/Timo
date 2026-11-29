@@ -36,22 +36,27 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: wrangler deploy --config ai-backend/wrangler.toml
-      - name: Smoke test deployed Thimo365 API
+      - name: Smoke test deployed Thimo365 API and isolated demo database
         run: |
           set -euo pipefail
           API_BASE="https://timo-agent.martijn-d1c.workers.dev"
+          ORIGIN="https://inveniom.github.io"
           curl -fsS --retry 5 --retry-delay 3 "$API_BASE/" > /tmp/thimo-health.json
-          CLIENT_AUTH=$(curl -fsS -H 'Origin: https://inveniom.github.io' -H 'Content-Type: application/json' -d '{"role":"client","projectId":"p-parkzicht","customerId":"c-parkzicht"}' "$API_BASE/api/auth")
+          CLIENT_AUTH=$(curl -fsS -H "Origin: $ORIGIN" -H 'Content-Type: application/json' -d '{"role":"client","projectId":"p-parkzicht","customerId":"c-parkzicht"}' "$API_BASE/api/auth")
           CLIENT_TOKEN=$(node -e 'console.log(JSON.parse(process.argv[1]).token)' "$CLIENT_AUTH")
-          CLIENT_STATE=$(curl -fsS -H 'Origin: https://inveniom.github.io' -H "Authorization: Bearer $CLIENT_TOKEN" "$API_BASE/api/state")
-          node -e 'const s=JSON.parse(process.argv[1]);if(s.data.projects.length!==1||s.data.projectOptions.length!==3||s.data.costs.length!==0||s.data.products.some(x=>"cost" in x||"sale" in x)||"budget" in s.data.projects[0])process.exit(1)' "$CLIENT_STATE"
-          STAFF_AUTH=$(curl -fsS -H 'Origin: https://inveniom.github.io' -H 'Content-Type: application/json' -d '{"role":"staff"}' "$API_BASE/api/auth")
+          curl -fsS -H "Origin: $ORIGIN" -H "Authorization: Bearer $CLIENT_TOKEN" "$API_BASE/api/state" > /tmp/thimo-client-state.json
+          node -e 'const s=JSON.parse(require("fs").readFileSync(process.argv[1]));if(s.data.projects.length!==1||s.data.projectOptions.length!==3||s.data.costs.length!==0||s.data.products.some(x=>"cost" in x||"sale" in x)||"budget" in s.data.projects[0])process.exit(1)' /tmp/thimo-client-state.json
+          STAFF_AUTH=$(curl -fsS -H "Origin: $ORIGIN" -H 'Content-Type: application/json' -d '{"role":"staff"}' "$API_BASE/api/auth")
           STAFF_TOKEN=$(node -e 'console.log(JSON.parse(process.argv[1]).token)' "$STAFF_AUTH")
-          STAFF_STATE=$(curl -fsS -H 'Origin: https://inveniom.github.io' -H "Authorization: Bearer $STAFF_TOKEN" "$API_BASE/api/state")
-          node -e 'const s=JSON.parse(process.argv[1]);if(!s.data.costs.some(x=>"cost" in x)||s.data.projects.length!==3)process.exit(1)' "$STAFF_STATE"
-          CLIENT_WRITE=$(curl -sS -o /tmp/thimo-client-write.json -w '%{http_code}' -X POST -H 'Origin: https://inveniom.github.io' -H 'Content-Type: application/json' -H "Authorization: Bearer $CLIENT_TOKEN" -d '{"collection":"costs","record":{"id":"cost-1"}}' "$API_BASE/api/record")
+          curl -fsS -H "Origin: $ORIGIN" -H "Authorization: Bearer $STAFF_TOKEN" "$API_BASE/api/state" > /tmp/thimo-staff-state.json
+          node -e 'const s=JSON.parse(require("fs").readFileSync(process.argv[1]));if(!s.data.costs.some(x=>"cost" in x)||s.data.projects.length!==3)process.exit(1)' /tmp/thimo-staff-state.json
+          CLIENT_WRITE=$(curl -sS -o /tmp/thimo-client-write.json -w '%{http_code}' -X POST -H "Origin: $ORIGIN" -H 'Content-Type: application/json' -H "Authorization: Bearer $CLIENT_TOKEN" -d '{"collection":"costs","record":{"id":"cost-1"}}' "$API_BASE/api/record")
           test "$CLIENT_WRITE" = "403"
-          SUPPLIER_AUTH=$(curl -fsS -H 'Origin: https://inveniom.github.io' -H 'Content-Type: application/json' -d '{"role":"supplier"}' "$API_BASE/api/auth")
+          SUPPLIER_AUTH=$(curl -fsS -H "Origin: $ORIGIN" -H 'Content-Type: application/json' -d '{"role":"supplier"}' "$API_BASE/api/auth")
           SUPPLIER_TOKEN=$(node -e 'console.log(JSON.parse(process.argv[1]).token)' "$SUPPLIER_AUTH")
-          SUPPLIER_STATE=$(curl -fsS -H 'Origin: https://inveniom.github.io' -H "Authorization: Bearer $SUPPLIER_TOKEN" "$API_BASE/api/state")
-          node -e 'const s=JSON.parse(process.argv[1]);if(s.data.costs.length!==0||s.data.products.some(x=>"cost" in x||"sale" in x)||s.data.projects.some(p=>"budget" in p))process.exit(1)' "$SUPPLIER_STATE"
+          curl -fsS -H "Origin: $ORIGIN" -H "Authorization: Bearer $SUPPLIER_TOKEN" "$API_BASE/api/state" > /tmp/thimo-supplier-state.json
+          node -e 'const s=JSON.parse(require("fs").readFileSync(process.argv[1]));if(s.data.costs.length!==0||s.data.products.some(x=>"cost" in x||"sale" in x)||s.data.projects.some(p=>"budget" in p))process.exit(1)' /tmp/thimo-supplier-state.json
+          DEMO_AUTH=$(curl -fsS -H "Origin: $ORIGIN" -H 'X-Thimo-Database: demo' -H 'Content-Type: application/json' -d '{"role":"staff","projectId":"p-parkzicht","customerId":"c-parkzicht"}' "$API_BASE/api/auth")
+          DEMO_TOKEN=$(node -e 'console.log(JSON.parse(process.argv[1]).token)' "$DEMO_AUTH")
+          curl -fsS -H "Origin: $ORIGIN" -H 'X-Thimo-Database: demo' -H "Authorization: Bearer $DEMO_TOKEN" "$API_BASE/api/state" > /tmp/thimo-demo-state.json
+          node -e 'const s=JSON.parse(require("fs").readFileSync(process.argv[1]));if(s.data.projects.length!==3||!s.data.projects.some(p=>p.id==="p-parkzicht")||!s.data.tasks.some(t=>t.id==="t-1")||!s.data.costs.some(x=>x.status==="Fictieve demo"))process.exit(1)' /tmp/thimo-demo-state.json
