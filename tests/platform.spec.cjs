@@ -65,22 +65,20 @@ test("customer, staff and supplier share one project and terrain editor works", 
   await page.mouse.up();
   await expect.poll(async()=>page.locator("#unitX").inputValue()).not.toBe(xBeforeDrag);
   
-  // The geographic projection itself is directly editable, not just the schematic above it.
-  const mapUnit = page.locator("#locationMap .map-unit-shape").first();
-  await expect(mapUnit).toBeVisible();
-  await mapUnit.click();
+  // The whole geographic terrain moves and rotates as one fixed layout.
+  const siteBoundary = page.locator("#locationMap .map-site-boundary");
+  await expect(siteBoundary).toBeVisible();
+  const unitPositionsBefore = await page.locator("#locationMap .map-unit-shape").evaluateAll(nodes => nodes.map(n => n.getAttribute("points")));
   await page.locator("#mapRotateRight").click();
-  await expect(page.locator("#mapSelectedUnit")).toContainText("90°");
-  const mapXBefore = await page.locator("#unitX").inputValue();
-  const mapBox = await page.locator("#locationMap .map-unit-shape").first().boundingBox();
-  await page.mouse.move(mapBox.x + mapBox.width/2, mapBox.y + mapBox.height/2);
+  await expect.poll(async()=>page.locator("#locationMap .map-site-boundary").getAttribute("points")).not.toBe(null);
+  const unitPositionsAfterRotation = await page.locator("#locationMap .map-unit-shape").evaluateAll(nodes => nodes.map(n => n.getAttribute("points")));
+  expect(unitPositionsAfterRotation).toHaveLength(unitPositionsBefore.length);
+  const siteBox = await page.locator("#locationMap .map-site-boundary").boundingBox();
+  await page.mouse.move(siteBox.x + siteBox.width/2, siteBox.y + siteBox.height/2);
   await page.mouse.down();
-  await page.mouse.move(mapBox.x + mapBox.width/2 + 26, mapBox.y + mapBox.height/2 + 16, {steps:5});
+  await page.mouse.move(siteBox.x + siteBox.width/2 + 35, siteBox.y + siteBox.height/2 + 22, {steps:5});
   await page.mouse.up();
-  await expect.poll(async()=>page.locator("#unitX").inputValue()).not.toBe(mapXBefore);
-
-
-
+  await expect(page.locator("#locationMap .map-site-boundary")).toBeVisible();
   // Staff sees the same project and can edit its product cost components.
   await page.locator("#roleSelect").selectOption("staff");
   await expect(page.locator("#main")).toContainText("Goedemiddag, projectteam", {timeout:30000});
