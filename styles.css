@@ -227,3 +227,30 @@ main{max-width:1760px;padding-top:28px}
 .gantt-grip.left{left:-3px}.gantt-grip.right{right:-3px}
 .gantt-help{padding:12px 2px 0;color:#77877d;font-size:11px;line-height:1.5}
 @media(max-width:900px){.gantt-axis{grid-template-columns:1fr;gap:4px}.gantt-axis>div:first-child,.gantt-axis>div:last-child{display:none}.gantt-axis-track{margin-bottom:4px}.gantt-bar-label{font-size:8px}}
+
+/* Project planning: clearer project lanes and visible editing affordances */
+.gantt-card{overflow:hidden}
+.gantt-card .metric-row{align-items:flex-end;gap:18px;flex-wrap:wrap}
+.gantt-card .head-actions{display:flex;gap:10px;flex-wrap:wrap}
+.gantt-card .head-actions input,.gantt-card .head-actions select{min-width:170px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#fff;color:var(--ink)}
+.gantt-axis,.gantt-row{grid-template-columns:minmax(185px,230px) minmax(320px,1fr) minmax(120px,150px)}
+.gantt-row{min-height:76px;padding:10px 0;border-bottom:1px solid #edf0eb}
+.gantt-task{display:flex;flex-direction:column;gap:5px;padding-right:12px}
+.gantt-task small{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:11px}
+.project-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#83a84d;flex:0 0 7px}
+.task-mini-progress{height:4px;background:#edf1e9;border-radius:8px;overflow:hidden;max-width:130px}
+.task-mini-progress i{display:block;height:100%;background:#a6c76b;border-radius:8px}
+.gantt-track{min-height:54px}
+.gantt-bar{border:0;cursor:grab;touch-action:none;box-shadow:0 2px 6px #263b241c;transition:filter .15s,box-shadow .15s}
+.gantt-bar:hover{filter:brightness(.97);box-shadow:0 4px 12px #263b2430}
+.gantt-bar:active{cursor:grabbing}
+.gantt-bar:focus-visible{outline:3px solid #6f9344;outline-offset:3px}
+.gantt-bar-label{font-size:10px;font-weight:700;white-space:nowrap}
+.gantt-status{display:flex;align-items:center;justify-content:flex-end;gap:8px}
+.gantt-status-label{font-size:10px;color:var(--muted);text-align:right}
+.gantt-row.is-overdue .gantt-task b{color:#a64b37}
+.gantt-row[hidden]{display:none!important}
+.gantt-help{margin-top:16px;padding:13px 15px;border-radius:12px;background:#f2f6ec;color:#53634d;font-size:12px;line-height:1.55}
+.gantt-help b{color:#31482e}
+@media(max-width:900px){.gantt-axis,.gantt-row{grid-template-columns:minmax(135px,170px) minmax(220px,1fr) 92px}.gantt-status-label{display:none}.gantt-card .head-actions{width:100%}.gantt-card .head-actions input,.gantt-card .head-actions select{flex:1;min-width:130px}}
+@media(max-width:620px){.gantt-axis,.gantt-row{grid-template-columns:120px minmax(210px,1fr) 74px}.gantt-task b{font-size:11px}.gantt-task small{font-size:9px}.gantt-status .btn{padding:6px 8px;font-size:10px}.gantt-date{font-size:9px}}
