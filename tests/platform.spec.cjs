@@ -49,6 +49,22 @@ test("customer, staff and supplier share one project and terrain editor works", 
   await expect(page.locator("#locationMap")).toBeVisible();
   await expect(page.locator("#locationMapStatus")).toContainText("Teststraat 42, Zwolle, Nederland", {timeout:15000});
 
+  // A selected unit can be rotated in 90-degree steps and dragged to a new position.
+  const firstUnit = page.locator("#terrain svg [data-unit]").first();
+  await firstUnit.click();
+  await expect(page.locator("#unitRotation")).toBeVisible();
+  await page.locator('[data-action="rotate"]').click();
+  await expect(page.locator("#unitRotation")).toHaveValue("90");
+  const xBeforeDrag = await page.locator("#unitX").inputValue();
+  const unitBox = await page.locator('#terrain svg [data-unit="'+(await page.locator("#unitRotation").evaluate(el => el.closest("aside") ? "" : ""))+'"]').boundingBox().catch(()=>null);
+  const selectedBox = await page.locator("#terrain svg [data-unit].selected").boundingBox();
+  await page.mouse.move(selectedBox.x + selectedBox.width/2, selectedBox.y + selectedBox.height/2);
+  await page.mouse.down();
+  await page.mouse.move(selectedBox.x + selectedBox.width/2 + 28, selectedBox.y + selectedBox.height/2 + 18, {steps:5});
+  await page.mouse.up();
+  await expect.poll(async()=>page.locator("#unitX").inputValue()).not.toBe(xBeforeDrag);
+
+
   // Staff sees the same project and can edit its product cost components.
   await page.locator("#roleSelect").selectOption("staff");
   await expect(page.locator("#main")).toContainText("Goedemiddag, projectteam", {timeout:30000});
