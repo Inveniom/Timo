@@ -107,6 +107,19 @@ test("customer, staff and supplier share one project and terrain editor works", 
   console.log("CHECKPOINT supplier loaded with AI Partnercoach and handover checklist");
   await page.locator("#nav [data-page=tasks]").click();
   await expect(page.locator("#main")).toContainText("Eerste maakbaarheidstoets", { timeout: 10000 });
+  const firstTask = page.locator("#main [data-edit-task]").first();
+  await firstTask.click();
+  await expect(page.locator("#quickTaskForm input[name=title]")).toBeEditable();
+  await page.locator("#quickTaskForm input[name=title]").fill("Bewerkbare demo taak");
+  await page.locator("#quickTaskForm input[name=owner]").fill("Test projectleider");
+  await page.locator('#modal [data-quick-group="priority"] [data-choice-value="Kritiek"]').click();
+  await page.locator('#modal [data-quick-group="status"] [data-choice-value="In behandeling"]').click();
+  await page.locator("#quickTaskForm details summary").click();
+  await page.locator("#quickTaskForm textarea[name=notes]").fill("Aangepaste werkinstructie.");
+  await page.locator("#modalSave").click();
+  await expect(page.locator("#modal")).not.toBeVisible();
+  await expect(page.locator("#main")).toContainText("Bewerkbare demo taak");
+
 
   // Customer can open the terrain editor, switch floors and drag a module.
   await page.locator("#roleSelect").selectOption("client");
@@ -134,4 +147,12 @@ test("customer, staff and supplier share one project and terrain editor works", 
   await expect.poll(async () => unit.getAttribute("transform")).not.toBe(before);
   await page.locator(".floor-tab").nth(1).click();
   await expect(page.locator("#terrain [data-unit]")).toHaveCount(8);
+
+  // The fictitious database is a separate Cloudflare Durable Object SQLite namespace.
+  await page.locator("#roleSelect").selectOption("staff");
+  await page.locator("#databaseSelect").selectOption("demo");
+  await expect.poll(async()=>await page.locator("#projectName").textContent()).toContain("PARKZICHT");
+  await expect(page.locator("#databaseSelect")).toHaveValue("demo");
+  await page.locator("#nav [data-page=tasks]").click();
+  await expect(page.locator("#main")).toContainText("Eerste maakbaarheidstoets");
 });
