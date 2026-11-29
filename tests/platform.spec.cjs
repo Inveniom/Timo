@@ -88,7 +88,7 @@ test("customer, staff and supplier share one project and terrain editor works", 
   await page.locator("#nav [data-page=planning]").click();
   await expect(page.locator("#planningBoard .task-lane")).toHaveCount(5);
   await expect(page.locator("#planningBoard [data-task-card]").first()).toBeVisible();
-  const taskCard=page.locator("#planningBoard [data-task-card]").first();
+  const taskCard=page.locator('#planningBoard [data-task-lane="Nog niet gestart"] [data-task-card]').first();
   const taskId=await taskCard.getAttribute("data-task-card");
   await taskCard.locator('[data-task-owner]').fill("Test projectregisseur");
   await taskCard.locator('[data-task-owner]').press("Tab");
@@ -97,7 +97,6 @@ test("customer, staff and supplier share one project and terrain editor works", 
   await deadline.fill("2026-12-22");
   await deadline.dispatchEvent("change");
   await expect(page.locator('#planningBoard [data-task-card="'+taskId+'"] [data-task-date]')).toHaveValue("2026-12-22");
-  await page.locator("#planningBoard [data-action=save-planning]").count().catch(()=>0);
   await page.locator('#planningBoard [data-task-card="'+taskId+'"]').dragTo(page.locator('#planningBoard [data-task-lane="In behandeling"]'));
   await expect(page.locator('#planningBoard [data-task-lane="In behandeling"] [data-task-card="'+taskId+'"]')).toBeVisible();
   await page.locator('[data-action=save-planning]').first().click();
