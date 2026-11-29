@@ -64,6 +64,21 @@ test("customer, staff and supplier share one project and terrain editor works", 
   await page.mouse.move(selectedBox.x + selectedBox.width/2 + 28, selectedBox.y + selectedBox.height/2 + 18, {steps:5});
   await page.mouse.up();
   await expect.poll(async()=>page.locator("#unitX").inputValue()).not.toBe(xBeforeDrag);
+  
+  // The geographic projection itself is directly editable, not just the schematic above it.
+  const mapUnit = page.locator("#locationMap .map-unit-shape").first();
+  await expect(mapUnit).toBeVisible();
+  await mapUnit.click();
+  await page.locator("#mapRotateRight").click();
+  await expect(page.locator("#mapSelectedUnit")).toContainText("90°");
+  const mapXBefore = await page.locator("#unitX").inputValue();
+  const mapBox = await page.locator("#locationMap .map-unit-shape").first().boundingBox();
+  await page.mouse.move(mapBox.x + mapBox.width/2, mapBox.y + mapBox.height/2);
+  await page.mouse.down();
+  await page.mouse.move(mapBox.x + mapBox.width/2 + 26, mapBox.y + mapBox.height/2 + 16, {steps:5});
+  await page.mouse.up();
+  await expect.poll(async()=>page.locator("#unitX").inputValue()).not.toBe(mapXBefore);
+
 
 
   // Staff sees the same project and can edit its product cost components.
