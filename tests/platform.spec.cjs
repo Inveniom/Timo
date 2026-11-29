@@ -87,6 +87,33 @@ test("customer, staff and supplier share one project and terrain editor works", 
   await page.locator("#roleSelect").selectOption("staff");
   await expect(page.locator("#main")).toContainText("Goedemiddag, projectteam", {timeout:30000});
   console.log("CHECKPOINT staff loaded");
+  // The Gantt timeline is directly manipulable: moving a bar shifts both dates,
+  // resizing its right edge changes the duration and end date.
+  await page.locator("#nav [data-page=planning]").click();
+  await expect(page.locator("#planningBoard .gantt-bar").first()).toBeVisible();
+  let ganttBar = page.locator("#planningBoard .gantt-bar").first();
+  const ganttId = await ganttBar.getAttribute("data-gantt-id");
+  const originalStart = await ganttBar.getAttribute("data-start");
+  const originalEnd = await ganttBar.getAttribute("data-end");
+  let ganttBox = await ganttBar.boundingBox();
+  await page.mouse.move(ganttBox.x + ganttBox.width/2, ganttBox.y + ganttBox.height/2);
+  await page.mouse.down();
+  await page.mouse.move(ganttBox.x + ganttBox.width/2 + 90, ganttBox.y + ganttBox.height/2, {steps:8});
+  await page.mouse.up();
+  ganttBar = page.locator('#planningBoard [data-gantt-id="' + ganttId + '"]');
+  await expect.poll(()=>ganttBar.getAttribute("data-start")).not.toBe(originalStart);
+  await expect.poll(()=>ganttBar.getAttribute("data-end")).not.toBe(originalEnd);
+  const movedEnd = await ganttBar.getAttribute("data-end");
+  const rightGrip = ganttBar.locator('[data-edge="end"]');
+  ganttBox = await rightGrip.boundingBox();
+  await page.mouse.move(ganttBox.x + ganttBox.width/2, ganttBox.y + ganttBox.height/2);
+  await page.mouse.down();
+  await page.mouse.move(ganttBox.x + ganttBox.width/2 + 55, ganttBox.y + ganttBox.height/2, {steps:6});
+  await page.mouse.up();
+  ganttBar = page.locator('#planningBoard [data-gantt-id="' + ganttId + '"]');
+  await expect.poll(()=>ganttBar.getAttribute("data-end")).not.toBe(movedEnd);
+  await expect(page.locator("#planningBoard .gantt-bar").first()).toBeVisible();
+  console.log("CHECKPOINT draggable and resizable Gantt timeline works");
   await expect(page.locator(".launch-tile")).toHaveCount(5);
   await page.locator("#nav [data-page=knowledge]").evaluate(el => el.click());
   await expect(page.locator("#main")).toContainText("Moederinformatie");
