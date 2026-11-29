@@ -70,7 +70,7 @@ test("customer, staff and supplier share one project and terrain editor works", 
   await expect(siteBoundary).toBeVisible();
   await expect(page.locator("#locationMap .leaflet-marker-icon")).toHaveCount(1);
   const unitCount = await page.locator("#locationMap .map-unit-shape").count();
-  await page.locator("#mapRotation").fill("37");
+  await page.locator("#mapRotation").evaluate(el=>{el.value="37";el.dispatchEvent(new Event("input",{bubbles:true}));el.dispatchEvent(new Event("change",{bubbles:true}))});
   await expect(page.locator("#mapRotationValue")).toContainText("37°");
   await expect(page.locator("#locationMap .map-unit-shape")).toHaveCount(unitCount);
   // Drag the single purple handle to rotate the complete site freely.
@@ -79,7 +79,7 @@ test("customer, staff and supplier share one project and terrain editor works", 
   const handleBox = await page.locator("#locationMap .leaflet-marker-icon").boundingBox();
   await page.mouse.move(handleBox.x + handleBox.width/2, handleBox.y + handleBox.height/2);
   await page.mouse.down();
-  await page.mouse.move(mapBox.x + mapBox.width/2 + 95, mapBox.y + mapBox.height/2, {steps:8});
+  await page.mouse.move(terrainBox.x + terrainBox.width/2 + 100, terrainBox.y + terrainBox.height/2, {steps:8});
   await page.mouse.up();
   await expect(page.locator("#mapRotationValue")).not.toContainText("37°");
   await expect(page.locator("#locationMap .map-unit-shape")).toHaveCount(unitCount);
