@@ -34,6 +34,21 @@ test("customer, staff and supplier share one project and terrain editor works", 
   await page.waitForTimeout(1200);
   await expect(page.locator("#clientBriefForm input[name=floors]")).toHaveValue("3");
 
+  // Project location is editable in logistics and a changed address must move the map.
+  await page.route("https://nominatim.openstreetmap.org/search**", route => route.fulfill({
+    status: 200, contentType: "application/json",
+    body: JSON.stringify([{lat:"52.5100",lon:"6.0900",display_name:"Teststraat 42, Zwolle, Nederland"}])
+  }));
+  await page.locator("#nav [data-page=logistics]").evaluate(el => el.click());
+  await expect(page.locator("#logisticsLocationForm")).toBeVisible();
+  await page.locator('#logisticsLocationForm input[name="address"]').fill("Teststraat 42");
+  await page.locator('#logisticsLocationForm input[name="city"]').fill("Zwolle");
+  await page.locator('#logisticsLocationForm button[type="submit"]').click();
+  await expect(page.locator("#main")).toContainText("Teststraat 42");
+  await page.locator("#nav [data-page=design]").evaluate(el => el.click());
+  await expect(page.locator("#locationMap")).toBeVisible();
+  await expect(page.locator("#locationMapStatus")).toContainText("Teststraat 42, Zwolle, Nederland", {timeout:15000});
+
   // Staff sees the same project and can edit its product cost components.
   await page.locator("#roleSelect").selectOption("staff");
   await expect(page.locator("#main")).toContainText("Goedemiddag, projectteam", {timeout:30000});
