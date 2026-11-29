@@ -92,7 +92,7 @@ function bindLocationMap(){
  const key="thimo365-map-"+p.id,query=[p.address,p.city,"Nederland"].filter(Boolean).join(", ");let saved={};try{saved=JSON.parse(localStorage.getItem(key)||"{}")}catch(e){}const sameLocation=saved.query===query;
  const map=L.map(el,{scrollWheelZoom:true,zoomControl:true}).setView(sameLocation&&saved.center?saved.center:[52.512,6.094],sameLocation?(saved.zoom||17):17);
  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:20,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
- let origin=null,overlay=L.layerGroup().addTo(map),unitLayers=new Map(),activeDrag=null;const status=$("#locationMapStatus"),selectedLabel=$("#mapSelectedUnit");p.geoTransform=p.geoTransform||{east:0,north:0,rotation:0};
+ let origin=null,overlay=L.layerGroup().addTo(map),rotationControl=L.layerGroup().addTo(map),rotationHandle=null,activeDrag=null;const status=$("#locationMapStatus"),selectedLabel=$("#mapSelectedUnit");p.geoTransform=p.geoTransform||{east:0,north:0,rotation:0};
  const dims=()=>{const sw=Math.max(10,Number(p.siteW)||55),sh=Math.max(10,Number(p.siteH)||28),editorScale=Math.min(690/sw,360/sh),editorOx=(760-sw*editorScale)/2,editorOy=35;return {sw,sh,editorScale,siteCenterX:editorOx+sw*editorScale/2,siteCenterY:editorOy+sh*editorScale/2}};
  const scaleAt=()=>256*Math.pow(2,map.getZoom())/(2*Math.PI*6378137*Math.cos(origin.lat*Math.PI/180));
  const projectLocal=(east,north)=>{const a=(Number(p.geoTransform.rotation)||0)*Math.PI/180;return {east:east*Math.cos(a)-north*Math.sin(a)+(Number(p.geoTransform.east)||0),north:east*Math.sin(a)+north*Math.cos(a)+(Number(p.geoTransform.north)||0)}};const point=(east,north)=>{const q=projectLocal(east,north),z=map.getZoom(),scale=scaleAt(),base=map.project(origin,z);return map.unproject(L.point(base.x+q.east*scale,base.y-q.north*scale),z)};
@@ -100,19 +100,17 @@ function bindLocationMap(){
  const centerOf=u=>{const d=dims();return {east:(Number(u.x)-d.siteCenterX)/d.editorScale,north:(d.siteCenterY-Number(u.y))/d.editorScale}};
  const unitCorners=u=>{const d=dims(),c=centerOf(u),rot=(Number(u.rotation)||0)%180!==0,halfE=(rot?product(p).width:product(p).length)/2,halfN=(rot?product(p).length:product(p).width)/2;return [point(c.east-halfE,c.north-halfN),point(c.east+halfE,c.north-halfN),point(c.east+halfE,c.north+halfN),point(c.east-halfE,c.north+halfN)]};
  const syncSelection=()=>{const u=p.layout.find(x=>x.id===selectedUnit);if(selectedLabel)selectedLabel.textContent=u?"Geselecteerd: "+u.id.toUpperCase()+" · "+(Number(u.rotation)||0)+"°":"Selecteer een unit op de kaart";};
- const updateUnitLayer=u=>{const layer=unitLayers.get(u.id);if(layer){layer.shape.setLatLngs(unitCorners(u));const c=centerOf(u),rot=(Number(u.rotation)||0)%180!==0,offset=product(p).length/2+2;layer.handle.setLatLng(point(c.east+(rot?0:offset),c.north+(rot?offset:0)));}if(u.id===selectedUnit){const x=$("#unitX"),y=$("#unitY");if(x)x.value=String(Math.round(u.x));if(y)y.value=String(Math.round(u.y));}};
+ 
  const selectUnit=u=>{selectedUnit=u.id;syncSelection();unitLayers.forEach((v,id)=>v.shape.setStyle({color:id===u.id?"#ff765e":"#405f32",weight:id===u.id?4:2,fillColor:id===u.id?"#ff765e":"#d5ff62"}));};
  const draw=()=>{
-  if(!origin)return;overlay.clearLayers();unitLayers.clear();const d=dims(),boundary=[point(-d.sw/2,-d.sh/2),point(d.sw/2,-d.sh/2),point(d.sw/2,d.sh/2),point(-d.sw/2,d.sh/2)];
+  if(!origin)return;overlay.clearLayers();const d=dims(),boundary=[point(-d.sw/2,-d.sh/2),point(d.sw/2,-d.sh/2),point(d.sw/2,d.sh/2),point(-d.sw/2,d.sh/2)];
   const site=L.polygon(boundary,{className:"map-site-boundary",color:"#5d4ce6",weight:4,fillColor:"#a79cff",fillOpacity:.16}).addTo(overlay).bindTooltip("HELE TERREIN · "+d.sw+" × "+d.sh+" m");site.on("mousedown",ev=>{activeDrag={start:local(ev.latlng),initial:{east:Number(p.geoTransform.east)||0,north:Number(p.geoTransform.north)||0}};map.dragging.disable();L.DomEvent.stop(ev.originalEvent)});
   p.layout.filter(u=>u.floor===floor).forEach(u=>{
    const shape=L.polygon(unitCorners(u),{className:"map-unit-shape",color:u.id===selectedUnit?"#ff765e":"#405f32",weight:u.id===selectedUnit?4:2,fillColor:u.id===selectedUnit?"#ff765e":"#d5ff62",fillOpacity:.78}).addTo(overlay).bindTooltip(u.id.toUpperCase()+" · "+product(p).length+" × "+product(p).width+" m · "+(Number(u.rotation)||0)+"°");
-   const path=shape.getElement();if(path){path.setAttribute("data-unit",u.id);path.setAttribute("aria-label","Unit "+u.id+"; versleep om te verplaatsen");}
-   
+   const path=shape.getElement();if(path){path.setAttribute("data-unit",u.id);path.setAttribute("aria-label","Unit "+u.id+"; onderdeel van het vaste terrein");}
    shape.on("click",()=>selectUnit(u));
-   
-   unitLayers.set(u.id,{shape,handle});
   });
+  const dHandle=d.sh/2+Math.max(5,Math.min(12,d.sw/6));if(!rotationHandle){rotationHandle=L.marker(point(0,dHandle),{draggable:true,autoPan:true,icon:L.divIcon({className:"thimo-site-rotation-handle",html:"↻",iconSize:[34,34],iconAnchor:[17,17]})}).addTo(rotationControl);rotationHandle.on("drag",()=>{const q=local(rotationHandle.getLatLng()),east=q.east-(Number(p.geoTransform.east)||0),north=q.north-(Number(p.geoTransform.north)||0);p.geoTransform.rotation=(Math.atan2(east,north)*180/Math.PI+360)%360;const ri=$("#mapRotation"),rv=$("#mapRotationValue");if(ri)ri.value=String(Math.round(p.geoTransform.rotation));if(rv)rv.textContent=p.geoTransform.rotation.toFixed(1)+"°";const bd=[point(-d.sw/2,-d.sh/2),point(d.sw/2,-d.sh/2),point(d.sw/2,d.sh/2),point(-d.sw/2,d.sh/2)];const poly=overlay.getLayers().find(x=>x.options&&x.options.className==="map-site-boundary");if(poly)poly.setLatLngs(bd);p.layout.filter(u=>u.floor===floor).forEach(u=>{const lay=overlay.getLayers().find(x=>x.options&&x.options.className==="map-unit-shape"&&x.getElement()?.getAttribute("data-unit")===u.id);if(lay)lay.setLatLngs(unitCorners(u))})});rotationHandle.on("dragend",()=>{save();log("Terrein vrij gedraaid: "+p.geoTransform.rotation.toFixed(1)+"°");notify("Terrein en alle units samen gedraaid.");})}else rotationHandle.setLatLng(point(0,dHandle));
   syncSelection();
  };
  map.on("mousemove",ev=>{
