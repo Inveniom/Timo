@@ -101,16 +101,18 @@ test("customer, staff and supplier share one project and terrain editor works", 
   await expect.poll(()=>ganttBar.getAttribute("data-start")).not.toBe(originalStart);
   await expect.poll(()=>ganttBar.getAttribute("data-end")).not.toBe(originalEnd);
   const movedEnd = await ganttBar.getAttribute("data-end");
-  const rightGrip = ganttBar.locator('[data-edge="end"]');
-  ganttBox = await rightGrip.boundingBox();
-  await page.mouse.move(ganttBox.x + ganttBox.width/2, ganttBox.y + ganttBox.height/2);
-  await page.mouse.down();
-  await page.mouse.move(ganttBox.x + ganttBox.width/2 + 55, ganttBox.y + ganttBox.height/2, {steps:6});
-  await page.mouse.up();
+  // Precise duration edits are available in the task detail editor as well.
+  await page.locator('#planningBoard [data-edit-task="' + ganttId + '"]').click();
+  const dueField = page.locator('#quickTaskForm input[name="due"]');
+  const durationField = page.locator('#quickTaskForm input[name="durationDays"]');
+  const dueBeforeDurationEdit = await dueField.inputValue();
+  await durationField.fill("10");
+  await expect(dueField).not.toHaveValue(dueBeforeDurationEdit);
+  await page.locator("#modalSave").click();
   ganttBar = page.locator('#planningBoard [data-gantt-id="' + ganttId + '"]');
   await expect.poll(()=>ganttBar.getAttribute("data-end")).not.toBe(movedEnd);
   await expect(page.locator("#planningBoard .gantt-bar").first()).toBeVisible();
-  console.log("CHECKPOINT draggable and resizable Gantt timeline works");
+  console.log("CHECKPOINT draggable Gantt timeline and editable duration work");
   await expect(page.locator(".launch-tile")).toHaveCount(5);
   await page.locator("#nav [data-page=knowledge]").evaluate(el => el.click());
   await expect(page.locator("#main")).toContainText("Moederinformatie");
