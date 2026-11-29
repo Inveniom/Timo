@@ -55,6 +55,8 @@ test("customer, staff and supplier share one project and terrain editor works", 
   await expect(page.locator("#unitRotation")).toBeVisible();
   await page.locator('[data-action="rotate"]').click();
   await expect(page.locator("#unitRotation")).toHaveValue("90");
+  await page.locator('[data-action="rotate-left"]').click();
+  await expect(page.locator("#unitRotation")).toHaveValue("0");
   const xBeforeDrag = await page.locator("#unitX").inputValue();
   const selectedBox = await page.locator("#terrain svg [data-unit].selected").boundingBox();
   await page.mouse.move(selectedBox.x + selectedBox.width/2, selectedBox.y + selectedBox.height/2);
