@@ -37,7 +37,7 @@ test("customer, staff and supplier share one project and terrain editor works", 
   // Project location is editable in logistics and a changed address must move the map.
   await page.route("https://nominatim.openstreetmap.org/search**", route => route.fulfill({
     status: 200, contentType: "application/json",
-    body: JSON.stringify([{lat:"52.5100",lon:"6.0900",display_name:"Teststraat 42, Zwolle, Nederland"}])
+    body: JSON.stringify([{lat:"52.5100",lon:"6.0900",display_name:"Teststraat 42, Zwolle, Nederland",address:{road:"Teststraat",house_number:"42",city:"Zwolle",country_code:"nl"}}])
   }));
   await page.locator("#nav [data-page=logistics]").evaluate(el => el.click());
   await expect(page.locator("#logisticsLocationForm")).toBeVisible();
