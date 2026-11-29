@@ -89,11 +89,12 @@ function taskSchedule(t){if(!t.startDate){const end=scheduleDate(t.due||schedule
 function planningPage(){
  const statuses=["Nog niet gestart","In behandeling","Geblokkeerd","Ter beoordeling","Afgerond"];
  const projectFilter=project().id;
- const tasks=db.tasks.slice().sort((a,b)=>{taskSchedule(a);taskSchedule(b);return a.startDate.localeCompare(b.startDate)});
+ const allTasks=db.tasks.slice().sort((a,b)=>{taskSchedule(a);taskSchedule(b);return a.startDate.localeCompare(b.startDate)});
+ const tasks=allTasks.filter(t=>t.projectId===projectFilter);
  const open=tasks.filter(t=>t.status!=="Afgerond").length,done=tasks.length-open,blocked=tasks.filter(t=>t.status==="Geblokkeerd").length;
  const today=scheduleISO(new Date());
  const options=db.projects.map(p=>'<option value="'+esc(p.id)+'" '+(p.id===projectFilter?"selected":"")+'>'+esc(p.name)+'</option>').join("");
- const columns=[{id:"Nog niet gestart",name:"Te doen",sub:"Klaar om op te pakken",icon:"○"},{id:"In behandeling",name:"Bezig",sub:"Actief werk",icon:"◷"},{id:"Geblokkeerd",name:"Wacht op",sub:"Heeft aandacht nodig",icon:"Ⅱ"},{id:"Afgerond",name:"Afgerond",sub:"Gereed en gecontroleerd",icon:"✓"}];
+ const columns=[{id:"Nog niet gestart",name:"Te doen",sub:"Klaar om op te pakken",icon:"○"},{id:"In behandeling",name:"Bezig",sub:"Actief werk",icon:"◷"},{id:"Geblokkeerd",name:"Wacht op",sub:"Heeft aandacht nodig",icon:"Ⅱ"},{id:"Ter beoordeling",name:"Controleren",sub:"Wacht op akkoord",icon:"◉"},{id:"Afgerond",name:"Afgerond",sub:"Gereed en gecontroleerd",icon:"✓"}];
  const cards=columns.map(c=>{
   const list=tasks.filter(t=>t.status===c.id);
   return '<section class="task-lane" data-task-lane="'+esc(c.id)+'"><header class="task-lane-head"><div class="task-lane-title"><span class="task-lane-icon">'+c.icon+'</span><div><b>'+c.name+'</b><small>'+c.sub+'</small></div></div><span class="task-lane-count">'+list.length+'</span></header><div class="task-lane-body">'+(list.length?list.map(t=>{
