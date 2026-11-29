@@ -4,6 +4,7 @@ const send=(body,status=200,headers={})=>new Response(JSON.stringify(body),{stat
 const parse=async req=>{try{return await req.json()}catch{return null}};
 const iso=()=>new Date().toISOString();
 const safeText=(v,max=4000)=>typeof v==="string"?v.trim().slice(0,max):"";
+const databaseStub=(env,request)=>env.DB.get(env.DB.idFromName(request.headers.get("X-Thimo-Database")==="demo"?"thimo365-demo":"thimo365-central"));
 function validProjectLayout(r){const count=Number(r.unitCount);if(!Number.isInteger(count)||count<1||count>500)return "Het totale aantal units moet tussen 1 en 500 liggen.";const layout=r.layout||{};if(!Array.isArray(layout.floors)||!layout.floors.length)return null;if(layout.floors.length>6)return "Maximaal zes bouwlagen zijn toegestaan.";const nums=layout.floors.map(f=>Number(f.units));if(nums.some(n=>!Number.isInteger(n)||n<0))return "Het aantal units per bouwlaag moet een geheel getal van nul of hoger zijn.";if(nums.reduce((a,n)=>a+n,0)!==count)return "De verdeling over de bouwlagen moet exact gelijk zijn aan het totale aantal units uit stap 1.";if(Number(r.floorCount)!==layout.floors.length)return "Het aantal bouwlagen komt niet overeen met de ontwerpverdeling.";if(!Array.isArray(layout.units)||layout.units.length!==count)return "Iedere unit uit stap 1 moet daadwerkelijk op een bouwlaag zijn geplaatst.";for(let i=0;i<layout.floors.length;i++)if(layout.units.filter(u=>Number(u.floor)===i).length!==nums[i])return "De getekende units komen niet overeen met het aantal op bouwlaag "+(i+1)+".";if(layout.units.some(u=>!Number.isInteger(Number(u.floor))||Number(u.floor)<0||Number(u.floor)>=layout.floors.length))return "Een unit verwijst naar een ongeldige bouwlaag.";return null;}
 function demoRecords(){
  const customers=[{id:"c-parkzicht",name:"PARKZICHT",organisation:"Project Parkzicht",contact:"Demo klant"},{id:"c-groenehof",name:"DE GROENE HOF",organisation:"Woningcorporatie",contact:"Demo klant"},{id:"c-haven",name:"HAVENKWARTIER",organisation:"Gemeente",contact:"Demo klant"}];
@@ -68,7 +69,7 @@ export class ThimoDatabase{
  }
 }
 export default{async fetch(request,env){
- const allowed=env.ALLOWED_ORIGIN||"https://inveniom.github.io",origin=request.headers.get("Origin")||"",cors={"Access-Control-Allow-Origin":allowed,"Access-Control-Allow-Methods":"GET,POST,OPTIONS","Access-Control-Allow-Headers":"Content-Type,Authorization","Access-Control-Max-Age":"86400","Vary":"Origin"};
+ const allowed=env.ALLOWED_ORIGIN||"https://inveniom.github.io",origin=request.headers.get("Origin")||"",cors={"Access-Control-Allow-Origin":allowed,"Access-Control-Allow-Methods":"GET,POST,OPTIONS","Access-Control-Allow-Headers":"Content-Type,Authorization,X-Thimo-Database","Access-Control-Max-Age":"86400","Vary":"Origin"};
  if(request.method==="OPTIONS")return new Response(null,{status:204,headers:cors});
  if(request.method==="GET"&&new URL(request.url).pathname==="/")return send({status:"ok",service:"Thimo365-platform",database:"Durable Objects SQLite",demo:env.DEMO_MODE==="true"},200,cors);
  if(origin!==allowed)return send({error:"Origin niet toegestaan"},403,cors);
@@ -77,11 +78,11 @@ export default{async fetch(request,env){
  if(path==="/api/auth"&&request.method==="POST"){
   const b=await parse(request);if(!b||!["client","staff","supplier"].includes(b.role))return send({error:"Ongeldige rol"},400,cors);
   if(env.DEMO_MODE!=="true"){const code=safeText(b.accessCode,200);let expected="";if(b.role==="staff")expected=env.STAFF_ACCESS_CODE||"";else if(b.role==="client"){let map={};try{map=JSON.parse(env.CLIENT_ACCESS_CODES_JSON||"{}")}catch{}expected=map[b.projectId]||""}else{let map={};try{map=JSON.parse(env.SUPPLIER_ACCESS_CODES_JSON||"{}")}catch{}expected=map[b.supplierId]||""}if(!expected||code!==expected)return send({error:"Toegangscode ongeldig"},401,cors)}
-  const stub=env.DB.get(env.DB.idFromName("thimo365-central")),res=await stub.fetch("https://db.internal/session",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b)});return new Response(await res.text(),{status:res.status,headers:{...cors,...jsonHeaders}});
+  const stub=databaseStub(env,request),res=await stub.fetch("https://db.internal/session",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b)});return new Response(await res.text(),{status:res.status,headers:{...cors,...jsonHeaders}});
  }
  if(path==="/api/documents"&&["GET","POST"].includes(request.method)){
   if(!env.DOCUMENTS)return send({error:"Documentopslag niet geconfigureerd: koppel de R2-bucket DOCUMENTS."},503,cors);
-  const auth=request.headers.get("Authorization")||"",stub=env.DB.get(env.DB.idFromName("thimo365-central")),vr=await stub.fetch("https://db.internal/session/validate",{headers:{Authorization:auth}}),session=await vr.json().catch(()=>null);
+  const auth=request.headers.get("Authorization")||"",stub=databaseStub(env,request),vr=await stub.fetch("https://db.internal/session/validate",{headers:{Authorization:auth}}),session=await vr.json().catch(()=>null);
   if(!session)return send({error:"Sessie verlopen of ongeldig"},401,cors);
   if(request.method==="POST"){
    if(session.role!=="staff")return send({error:"Alleen medewerkers kunnen documenten toevoegen"},403,cors);
@@ -109,7 +110,7 @@ export default{async fetch(request,env){
   return send({documents:items},200,cors);
  }
  if(path==="/api/bim/validate"&&request.method==="POST"){
-  const auth=request.headers.get("Authorization")||"",stub=env.DB.get(env.DB.idFromName("thimo365-central")),vr=await stub.fetch("https://db.internal/session/validate",{headers:{Authorization:auth}}),session=await vr.json().catch(()=>null);
+  const auth=request.headers.get("Authorization")||"",stub=databaseStub(env,request),vr=await stub.fetch("https://db.internal/session/validate",{headers:{Authorization:auth}}),session=await vr.json().catch(()=>null);
   if(!session||session.role!=="staff")return send({error:"Alleen medewerkers mogen BIM-bestanden controleren"},403,cors);
   const b=await parse(request);if(!b||typeof b.content!=="string"||b.content.length>14000000)return send({error:"Bestandsinhoud ontbreekt of is groter dan 10 MB"},400,cors);
   const format=String(b.format||"").toLowerCase(),name=safeText(b.filename||"",180),content=b.content,issues=[];
@@ -127,11 +128,11 @@ export default{async fetch(request,env){
   }else return send({error:"Ondersteunde preflight-formaten: IFC, IDS en BCF"},400,cors);
   return send({filename:name,format,valid:issues.length===0,issues,scope:"Structurele preflight alleen; geen volledige IFC-schema-, IDS-regelset- of BCF-topicvalidatie en geen modelimport/export."},200,cors);
  }
- if(["/api/state","/api/record","/api/reset"].includes(path)){const stub=env.DB.get(env.DB.idFromName("thimo365-central")),inner=path.replace("/api",""),res=await stub.fetch(new Request("https://db.internal"+inner,request));return new Response(await res.text(),{status:res.status,headers:{...cors,...jsonHeaders}})}
+ if(["/api/state","/api/record","/api/reset"].includes(path)){const stub=databaseStub(env,request),inner=path.replace("/api",""),res=await stub.fetch(new Request("https://db.internal"+inner,request));return new Response(await res.text(),{status:res.status,headers:{...cors,...jsonHeaders}})}
  if(path==="/api/chat"&&request.method==="POST"){
   if(!env.OPENAI_API_KEY)return send({error:"AI-sleutel ontbreekt op de server"},503,cors);
   const b=await parse(request);if(!b||!Array.isArray(b.messages)||!b.messages.length||b.messages.length>20)return send({error:"Ongeldige gespreksgeschiedenis"},400,cors);
-  const stub=env.DB.get(env.DB.idFromName("thimo365-central")),auth=request.headers.get("Authorization")||"",v=await stub.fetch("https://db.internal/session/validate",{headers:{Authorization:auth}}),session=await v.json().catch(()=>null);
+  const stub=databaseStub(env,request),auth=request.headers.get("Authorization")||"",v=await stub.fetch("https://db.internal/session/validate",{headers:{Authorization:auth}}),session=await v.json().catch(()=>null);
   if(!session)return send({error:"Sessie verlopen of ontbreekt"},401,cors);
   const sr=await stub.fetch("https://db.internal/state",{headers:{Authorization:auth}}),state=await sr.json().catch(()=>null),data=state?.data||{};
   let p=null,context="",system=[];
