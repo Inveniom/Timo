@@ -101,13 +101,10 @@ test("customer, staff and supplier share one project and terrain editor works", 
   await expect.poll(()=>ganttBar.getAttribute("data-start")).not.toBe(originalStart);
   await expect.poll(()=>ganttBar.getAttribute("data-end")).not.toBe(originalEnd);
   const movedEnd = await ganttBar.getAttribute("data-end");
-  // Precise duration edits are available in the task detail editor as well.
+  // Exact start/end dates remain editable in the task detail editor.
   await page.locator('#planningBoard [data-edit-task="' + ganttId + '"]').click();
   const dueField = page.locator('#quickTaskForm input[name="due"]');
-  const durationField = page.locator('#quickTaskForm input[name="durationDays"]');
-  const dueBeforeDurationEdit = await dueField.inputValue();
-  await durationField.fill("10");
-  await expect(dueField).not.toHaveValue(dueBeforeDurationEdit);
+  await dueField.fill("2027-01-15");
   await page.locator("#modalSave").click();
   ganttBar = page.locator('#planningBoard [data-gantt-id="' + ganttId + '"]');
   await expect.poll(()=>ganttBar.getAttribute("data-end")).not.toBe(movedEnd);
