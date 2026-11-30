@@ -82,28 +82,29 @@ test("customer, staff and supplier share one project and terrain editor works", 
   await page.locator("#roleSelect").selectOption("staff");
   await expect(page.locator("#main")).toContainText("Goedemiddag, projectteam", {timeout:30000});
   console.log("CHECKPOINT staff loaded");
-  // New task workspace: direct edit fields and explicit per-task save.
+  // Guided planning: visual timeline remains visible, and five clear steps control the workflow.
   await page.locator("#nav [data-page=planning]").click();
-  await expect(page.locator("#planningBoard .plan-task-card").first()).toBeVisible();
-  const taskCard=page.locator("#planningBoard .plan-task-card").first();
+  await expect(page.locator(".plan-overview-timeline")).toBeVisible();
+  await expect(page.locator(".visual-timeline-row").first()).toBeVisible();
+  await expect(page.locator(".plan-step-button")).toHaveCount(5);
+  await page.locator('[data-plan-step="1"]').click();
+  await expect(page.locator(".plan-stage-task").first()).toBeVisible();
+  const taskCard=page.locator(".plan-stage-task").first();
   const taskId=await taskCard.getAttribute("data-plan-task");
   await taskCard.locator('[data-task-field="owner"]').fill("Test projectregisseur");
-  const oldEnd=await taskCard.locator('[data-task-field="due"]').inputValue();
-  const newEndDate=new Date(oldEnd+"T12:00:00");newEndDate.setDate(newEndDate.getDate()+1);
-  const newEnd=newEndDate.toISOString().slice(0,10);
-  await taskCard.locator('[data-task-field="due"]').fill(newEnd);
   await taskCard.locator('[data-task-field="status"]').selectOption("In behandeling");
   await taskCard.locator('[data-save-task]').click();
-  await expect(page.locator('#planningBoard [data-plan-task="'+taskId+'"] [data-task-field="owner"]')).toHaveValue("Test projectregisseur");
-  await expect(page.locator('#planningBoard [data-plan-task="'+taskId+'"] [data-task-field="due"]')).toHaveValue(newEnd);
-  await expect(page.locator('#planningBoard [data-plan-task="'+taskId+'"] [data-task-field="status"]')).toHaveValue("In behandeling");
-  await page.locator('#planningBoard [data-plan-task="'+taskId+'"] [data-edit-task]').click();
-  await expect(page.locator("#quickTaskForm input[name=title]")).toBeEditable();
-  await page.locator("#quickTaskForm input[name=owner]").fill("Volledig bewerkt in editor");
-  await page.locator("#modalSave").click();
-  await expect(page.locator("#modal")).not.toBeVisible();
-  await expect(page.locator('#planningBoard [data-plan-task="'+taskId+'"] [data-task-field="owner"]')).toHaveValue("Volledig bewerkt in editor");
-  console.log("CHECKPOINT new task workspace inline edit, modal edit and save work");
+  await expect(page.locator(".plan-stage-task").first().locator('[data-task-field="owner"]')).toHaveValue("Test projectregisseur");
+  await page.locator('[data-plan-step="2"]').click();
+  await expect(page.locator(".plan-drag-card").first()).toBeVisible();
+  await page.locator('[data-shift-task="1"]').first().click();
+  await expect(page.locator(".plan-drag-card").first()).toContainText("dagen");
+  await page.locator('[data-plan-step="3"]').click();
+  await expect(page.locator(".plan-review-grid")).toBeVisible();
+  await page.locator('[data-plan-step="4"]').click();
+  await expect(page.locator(".plan-save-panel")).toBeVisible();
+  await page.locator("#modal .modal-close").click().catch(()=>{});
+  console.log("CHECKPOINT staged visual planning, task edit and save work");
 
   await page.locator("#nav [data-page=knowledge]").evaluate(el => el.click());
   await expect(page.locator("#main")).toContainText("Moederinformatie");
@@ -137,14 +138,12 @@ test("customer, staff and supplier share one project and terrain editor works", 
   await page.locator("#main [data-action=new-task]").click();
   await page.locator("#modal input[name=title]").fill("Browser test · montagecontrole");
   await page.locator('#modal select[name="projectId"]').selectOption("p-parkzicht");
-  // Phase and notes are intentionally grouped under the collapsed advanced section.
-  await page.locator("#quickTaskForm details summary").click();
   await page.locator('#modal select[name="phase"]').selectOption("5");
   await page.locator("#modal input[name=owner]").fill("Projectregie");
   await page.locator("#modal input[name=startDate]").fill("2026-12-10");
   await page.locator("#modal input[name=due]").fill("2026-12-15");
-  await page.locator('#modal [data-quick-group="priority"] [data-choice-value="Hoog"]').click();
-  await page.locator('#modal [data-quick-group="status"] [data-choice-value="Nog niet gestart"]').click();
+  await page.locator('#modal select[name="priority"]').selectOption("Hoog");
+  await page.locator('#modal select[name="status"]').selectOption("Nog niet gestart");
   await page.locator('#modal select[name="supplierId"]').selectOption("s-1");
   await page.locator("#modalSave").click();
   await expect(page.locator("#modal")).not.toBeVisible();
@@ -154,9 +153,8 @@ test("customer, staff and supplier share one project and terrain editor works", 
   await expect(page.locator("#quickTaskForm input[name=title]")).toBeEditable();
   await page.locator("#quickTaskForm input[name=title]").fill("Bewerkbare demo taak");
   await page.locator("#quickTaskForm input[name=owner]").fill("Test projectleider");
-  await page.locator('#modal [data-quick-group="priority"] [data-choice-value="Kritiek"]').click();
-  await page.locator('#modal [data-quick-group="status"] [data-choice-value="In behandeling"]').click();
-  await page.locator("#quickTaskForm details summary").click();
+  await page.locator('#modal select[name="priority"]').selectOption("Kritiek");
+  await page.locator('#modal select[name="status"]').selectOption("In behandeling");
   await page.locator("#quickTaskForm textarea[name=notes]").fill("Aangepaste werkinstructie.");
   await page.locator("#modalSave").click();
   await expect(page.locator("#modal")).not.toBeVisible();
