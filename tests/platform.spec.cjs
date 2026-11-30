@@ -203,14 +203,21 @@ test("customer, staff and supplier share one project and terrain editor works", 
   await expect(page.locator("#terrain svg")).toBeVisible({timeout:30000});
   console.log("CHECKPOINT terrain loaded");
   await expect(page.locator(".floor-tab")).toHaveCount(3);
+  console.log("CHECKPOINT three floors visible");
   // The terrain editor cannot silently change the Step 1 total.
   await page.locator("#main [data-action=add-unit]").click();
+  console.log("CHECKPOINT add unit action");
   await expect(page.locator("#main .card:has(#terrain) h2").first()).toContainText("24 units");
+  console.log("CHECKPOINT unit total retained");
   const floorCounts = async () => (await page.locator(".floor-tab").allTextContents()).reduce((sum, label) => sum + Number((label.match(/·\s*(\d+) units/) || [])[1] || 0), 0);
   await expect.poll(floorCounts).toBe(24);
+  console.log("CHECKPOINT units reallocated over four floors");
+  console.log("CHECKPOINT floor count retained");
   // Adding a floor reallocates an existing unit instead of creating a 25th unit.
   await page.locator("#main [data-action=add-floor]").click();
+  console.log("CHECKPOINT add floor action");
   await expect(page.locator(".floor-tab")).toHaveCount(4);
+  console.log("CHECKPOINT fourth floor visible");
   await expect.poll(floorCounts).toBe(24);
   const unit = page.locator("#terrain [data-unit]").first();
   const before = await unit.getAttribute("transform");
@@ -220,7 +227,9 @@ test("customer, staff and supplier share one project and terrain editor works", 
   await page.mouse.move(rect.x + rect.width / 2 + 45, rect.y + rect.height / 2 + 20, { steps: 6 });
   await page.mouse.up();
   await expect.poll(async () => unit.getAttribute("transform")).not.toBe(before);
+  console.log("CHECKPOINT terrain unit drag works");
   await page.locator(".floor-tab").nth(1).click();
+  console.log("CHECKPOINT floor switch works");
   await expect(page.locator("#terrain [data-unit]")).toHaveCount(8);
 
   // The fictitious database is a separate Cloudflare Durable Object SQLite namespace.
