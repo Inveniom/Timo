@@ -339,3 +339,31 @@ main{max-width:1760px;padding-top:28px}
 .visual-task-title:hover:after{opacity:1}
 @media(max-width:850px){.visual-task-inline{grid-template-columns:1fr 1fr}.visual-task-inline>input{grid-column:1/-1}.visual-task-inline label input{width:100%;min-width:0}.visual-task-state{gap:4px}.visual-quick-shift button{padding:4px 5px}}
 @media(max-width:520px){.visual-task-inline{gap:3px}.visual-task-inline label{font-size:7px}.visual-task-inline label input{font-size:8px}}
+
+
+/* Role-based workspaces: each environment has its own visual identity */
+body[data-role="client"]{--ink:#172f2a;--green:#b7d85c;--green-dark:#52752f;--mint:#eaf1df;--paper:#f4f7f1}
+body[data-role="staff"]{--ink:#202b48;--green:#a9b9f4;--green-dark:#4c5f9b;--mint:#edf0fb;--paper:#f3f5fa}
+body[data-role="supplier"]{--ink:#183b43;--green:#e2b76d;--green-dark:#916b2f;--mint:#e9f2f1;--paper:#f2f6f5}
+body[data-role="staff"] .topbar{background:#202b48}
+body[data-role="supplier"] .topbar{background:#183b43}
+body[data-role="staff"] .brand-mark{background:#a9b9f4;color:#202b48}
+body[data-role="supplier"] .brand-mark{background:#e2b76d;color:#183b43}
+body[data-role="staff"] .nav-link.active{background:#edf0fb;color:#354779}
+body[data-role="supplier"] .nav-link.active{background:#e9f2f1;color:#285d62}
+body[data-role="staff"] .btn.primary{background:#354779;border-color:#354779}
+body[data-role="supplier"] .btn.primary{background:#285d62;border-color:#285d62}
+body[data-role="staff"] .progress span{background:#7185c7}
+body[data-role="supplier"] .progress span{background:#c59a50}
+body[data-role="staff"] .phase-step.active{background:#edf0fb;outline-color:#c8d0f0}
+body[data-role="supplier"] .phase-step.active{background:#e9f2f1;outline-color:#c1d9d5}
+
+/* Give page content the full workspace instead of centering it in a narrow column */
+.shell{grid-template-columns:224px minmax(0,1fr)}
+main{max-width:none;padding:30px clamp(18px,2.4vw,38px) 54px}
+.page-head{align-items:center;margin-bottom:24px}
+.page-head h1{letter-spacing:-.8px}
+.card,.visual-project-card,.visual-product-card,.visual-question-card,.visual-supplier-card{box-shadow:0 8px 26px #20352b0a}
+.workspace-launchpad{display:none!important}
+@media(max-width:850px){.shell{grid-template-columns:190px minmax(0,1fr)}main{padding:22px 16px 42px}}
+@media(max-width:650px){.shell{display:block}.sidebar{position:relative;top:auto;width:100%;height:auto;padding:12px;border-right:0;border-bottom:1px solid var(--line)}.sidebar nav{display:flex;gap:6px;overflow-x:auto}.nav-group{display:contents}.nav-heading{display:none}.nav-link{white-space:nowrap;flex:none;margin:0;padding:9px 11px}.side-bottom{display:none}main{padding:20px 13px 36px}.topbar{padding:0 13px;gap:12px}.top-project{display:none}.top-actions{gap:7px}.live-pill{display:none}}
