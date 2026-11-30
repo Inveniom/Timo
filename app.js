@@ -145,7 +145,7 @@ function bindCommon(){
  const taskSearch=$("#taskSearch"),priorityFilter=$("#taskPriorityFilter"),workspace=$("#taskWorkspace");
  if(workspace){
   const refreshTasks=()=>{const q=(taskSearch?.value||"").toLowerCase(),pr=priorityFilter?.value||"",list=db.tasks.filter(t=>t.projectId===project().id&&(!q||(t.title+" "+(t.owner||"")).toLowerCase().includes(q))&&(!pr||t.priority===pr));workspace.innerHTML=taskWorkspace(list,taskView);bindTaskWorkspace()};
-  $$$("[data-task-view]").forEach(b=>b.onclick=()=>{taskView=b.dataset.taskView;$$("[data-task-view]").forEach(x=>x.classList.toggle("active",x===b));refreshTasks()});
+  $$("[data-task-view]").forEach(b=>b.onclick=()=>{taskView=b.dataset.taskView;$$("[data-task-view]").forEach(x=>x.classList.toggle("active",x===b));refreshTasks()});
   if(taskSearch)taskSearch.oninput=refreshTasks;if(priorityFilter)priorityFilter.onchange=refreshTasks;
   const saveBtn=$("#saveAllTasks");if(saveBtn)saveBtn.onclick=()=>{if(!taskDirty.size)return;const count=taskDirty.size;taskDirty.clear();if(saveBtn)saveBtn.disabled=true;log(count+" planningtaak/taakwijzigingen opgeslagen",project());save();refreshTasks();notify(count+" taakwijzigingen opgeslagen.");const st=$("#taskSaveState");if(st)st.textContent="Alle wijzigingen opgeslagen"};
   bindTaskWorkspace();
