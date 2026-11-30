@@ -190,7 +190,8 @@ test("customer, staff and supplier share one project and terrain editor works", 
   await page.locator("#supplierChatInput").fill("Welke documenten moet ik aanleveren?");
   await page.locator("#supplierChatInput").press("Enter");
   await expect(page.locator("#supplierChatLog")).toContainText("Thimo testantwoord");
-  await page.locator("#main .supplier-requirement").first().locator("summary").click();\n  await page.locator("#main [data-supplier-requirement]").first().click();
+  await page.locator("#main .supplier-requirement").first().locator("summary").click();
+  await page.locator("#main [data-supplier-requirement]").first().click();
   await expect(page.locator("#modal")).toBeVisible();
   await expect(page.locator("#modal input[name=title]")).toHaveValue("Aanlevering: Technische datasheet");
   await page.locator("#modalCancel").click();
