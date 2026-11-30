@@ -150,16 +150,16 @@ test("customer, staff and supplier share one project and terrain editor works", 
   await page.locator("#nav [data-page=tasks]").evaluate(el => el.click());
   await page.locator("#main [data-action=new-task]").click();
   await page.locator("#modal input[name=title]").fill("Browser test · montagecontrole");
-  await page.locator('#modal select[name="projectId"]').selectOption("p-parkzicht");
+  await page.locator('#modal [data-choice-group="projectId"] [data-choice-value="p-parkzicht"]').click();
   // Phase and notes are intentionally grouped under the collapsed advanced section.
   await page.locator("#quickTaskForm details summary").click();
-  await page.locator('#modal select[name="phase"]').selectOption("5");
+  await page.locator('#modal [data-choice-group="phase"] [data-choice-value="5"]').click();
   await page.locator("#modal input[name=owner]").fill("Projectregie");
   await page.locator("#modal input[name=startDate]").fill("2026-12-10");
   await page.locator("#modal input[name=due]").fill("2026-12-15");
   await page.locator('#modal [data-quick-group="priority"] [data-choice-value="Hoog"]').click();
   await page.locator('#modal [data-quick-group="status"] [data-choice-value="Nog niet gestart"]').click();
-  await page.locator('#modal select[name="supplierId"]').selectOption("s-1");
+  await page.locator('#modal [data-choice-group="supplierId"] [data-choice-value="s-1"]').click();
   await page.locator("#modalSave").click();
   await expect(page.locator("#modal")).not.toBeVisible();
 
