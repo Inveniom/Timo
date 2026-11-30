@@ -102,27 +102,40 @@ test("customer, staff and supplier share one project and terrain editor works", 
   console.log("CHECKPOINT project regie board, inline edit and save work");
 
   await page.locator("#nav [data-page=knowledge]").evaluate(el => el.click());
+  console.log("CHECKPOINT knowledge page opened");
   await expect(page.locator("#main")).toContainText("Moederinformatie");
+  console.log("CHECKPOINT knowledge heading visible");
   await expect(page.locator("#main")).toContainText("Positionering Thimo365");
+  console.log("CHECKPOINT knowledge seed visible");
   await page.locator("#main [data-master-add]").click();
+  console.log("CHECKPOINT knowledge add modal opened");
   await page.locator("#modal input[name=category]").fill("Browser test");
   await page.locator("#modal input[name=title]").fill("Testitem moederinformatie");
   await page.locator("#modal textarea[name=value]").fill("Dit is een controle op toevoegen en bewerken.");
   await page.locator("#modalSave").click();
+  console.log("CHECKPOINT knowledge item saved");
   await expect(page.locator("#main")).toContainText("Testitem moederinformatie");
   await page.locator('#main [data-master-edit]').last().click();
   await page.locator("#modal textarea[name=value]").fill("Gewijzigde moederinformatie.");
   await page.locator("#modalSave").click();
+  console.log("CHECKPOINT knowledge edit saved");
   await expect(page.locator("#main")).toContainText("Gewijzigde moederinformatie.");
   await page.locator("#nav [data-page=cockpit]").evaluate(el => el.click());
+  console.log("CHECKPOINT cockpit opened");
   await expect(page.locator("#main")).toContainText("Projectcockpit");
+  console.log("CHECKPOINT cockpit visible");
   await page.locator("#contextSelect").selectOption("p-parkzicht");
+  console.log("CHECKPOINT staff project selected");
   await page.locator("#nav [data-page=products]").evaluate(el => el.click());
+  console.log("CHECKPOINT products opened");
   await expect(page.locator("#main")).toContainText("Financiën per onderdeel");
+  console.log("CHECKPOINT cost section visible");
   await expect(page.locator("#main [data-edit-cost]").first()).toBeVisible();
   await page.locator("#main [data-edit-cost]").first().click();
+  console.log("CHECKPOINT cost editor opened");
   await page.locator("#modal input[name=cost]").fill("12345");
   await page.locator("#modalSave").click();
+  console.log("CHECKPOINT cost saved");
   await expect(page.locator("#modal")).not.toBeVisible();
   await page.locator("#main [data-edit-cost]").first().click();
   await expect(page.locator("#modal input[name=cost]")).toHaveValue("12345");
@@ -130,6 +143,7 @@ test("customer, staff and supplier share one project and terrain editor works", 
 
   // A staff-created task assigned to a supplier appears in that supplier's workspace.
   await page.locator("#nav [data-page=tasks]").evaluate(el => el.click());
+  console.log("CHECKPOINT task register opened");
   await page.locator("#main [data-action=new-task]").click();
   await page.locator("#modal input[name=title]").fill("Browser test · montagecontrole");
   await page.locator('#modal select[name="projectId"]').selectOption("p-parkzicht");
@@ -141,6 +155,7 @@ test("customer, staff and supplier share one project and terrain editor works", 
   await page.locator('#modal select[name="status"]').selectOption("Nog niet gestart");
   await page.locator('#modal select[name="supplierId"]').selectOption("s-1");
   await page.locator("#modalSave").click();
+  console.log("CHECKPOINT task created");
   await expect(page.locator("#modal")).not.toBeVisible();
 
   // Verify that staff can reopen and edit the task, including its quick-choice controls.
@@ -171,10 +186,11 @@ test("customer, staff and supplier share one project and terrain editor works", 
   await page.locator("#nav [data-page=home]").click();
   await expect(page.locator("#supplierChatPanel")).toBeVisible();
   await expect(page.locator("#main")).toContainText("Wat hebben we van u nodig?");
-  await expect(page.locator("#main")).toContainText("Certificaten & verklaringen");
+  await expect(page.locator("#main")).toContainText("Certificaten en verklaringen");
   await page.locator("#supplierChatInput").fill("Welke documenten moet ik aanleveren?");
   await page.locator("#supplierChatInput").press("Enter");
   await expect(page.locator("#supplierChatLog")).toContainText("Thimo testantwoord");
+  await page.locator("#main .supplier-requirement").first().locator("summary").click();
   await page.locator("#main [data-supplier-requirement]").first().click();
   await expect(page.locator("#modal")).toBeVisible();
   await expect(page.locator("#modal input[name=title]")).toHaveValue("Aanlevering: Technische datasheet");
@@ -187,14 +203,21 @@ test("customer, staff and supplier share one project and terrain editor works", 
   await expect(page.locator("#terrain svg")).toBeVisible({timeout:30000});
   console.log("CHECKPOINT terrain loaded");
   await expect(page.locator(".floor-tab")).toHaveCount(3);
+  console.log("CHECKPOINT three floors visible");
   // The terrain editor cannot silently change the Step 1 total.
   await page.locator("#main [data-action=add-unit]").click();
+  console.log("CHECKPOINT add unit action");
   await expect(page.locator("#main .card:has(#terrain) h2").first()).toContainText("24 units");
+  console.log("CHECKPOINT unit total retained");
   const floorCounts = async () => (await page.locator(".floor-tab").allTextContents()).reduce((sum, label) => sum + Number((label.match(/·\s*(\d+) units/) || [])[1] || 0), 0);
   await expect.poll(floorCounts).toBe(24);
+  console.log("CHECKPOINT units reallocated over four floors");
+  console.log("CHECKPOINT floor count retained");
   // Adding a floor reallocates an existing unit instead of creating a 25th unit.
   await page.locator("#main [data-action=add-floor]").click();
+  console.log("CHECKPOINT add floor action");
   await expect(page.locator(".floor-tab")).toHaveCount(4);
+  console.log("CHECKPOINT fourth floor visible");
   await expect.poll(floorCounts).toBe(24);
   const unit = page.locator("#terrain [data-unit]").first();
   const before = await unit.getAttribute("transform");
@@ -204,7 +227,9 @@ test("customer, staff and supplier share one project and terrain editor works", 
   await page.mouse.move(rect.x + rect.width / 2 + 45, rect.y + rect.height / 2 + 20, { steps: 6 });
   await page.mouse.up();
   await expect.poll(async () => unit.getAttribute("transform")).not.toBe(before);
+  console.log("CHECKPOINT terrain unit drag works");
   await page.locator(".floor-tab").nth(1).click();
+  console.log("CHECKPOINT floor switch works");
   await expect(page.locator("#terrain [data-unit]")).toHaveCount(8);
 
   // The fictitious database is a separate Cloudflare Durable Object SQLite namespace.
