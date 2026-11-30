@@ -91,7 +91,7 @@ function planningPage(){
  const all=db.tasks.slice().sort((a,b)=>{taskSchedule(a);taskSchedule(b);return a.startDate.localeCompare(b.startDate)});
  const today=scheduleISO(new Date()),base=scheduleDate(today);base.setDate(base.getDate()-base.getDay()+1);
  const min=scheduleISO(base),span=56,max=shiftScheduleDate(min,span-1);
- const visible=all.filter(t=>{const s=taskSchedule(t);return s.end>=min&&s.start<=max});
+ const visible=all;
  const open=all.filter(t=>t.status!=="Afgerond").length,done=all.length-open,blocked=all.filter(t=>t.status==="Geblokkeerd").length,late=all.filter(t=>t.due<today&&t.status!=="Afgerond").length;
  const projects=db.projects.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+'</option>').join("");
  const suppliers=db.suppliers.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+'</option>').join("");
@@ -102,7 +102,7 @@ function planningPage(){
  }).join("");
  return head("THIMO TEAM · PROJECTREGIE","Taken & planning","Een helder werkbord. Bewerk de verantwoordelijke, data, status en leverancier rechtstreeks in de taakkaart. Sla iedere taak afzonderlijk op.",'<button class="btn" data-action="save-planning">Alles opslaan</button><button class="btn primary" data-action="new-task">+ Nieuwe taak</button>')+
  '<section class="plan-command"><div><span class="section-kicker">PORTFOLIO IN ÉÉN OOGOPSLAG</span><h2>Planning die je direct kunt aanpassen</h2><p>Geen ingewikkelde sleepbediening nodig. Alle belangrijke velden staan bij de taak zelf.</p></div><div class="plan-kpis"><div><b>'+open+'</b><span>Open</span></div><div><b>'+done+'</b><span>Afgerond</span></div><div><b>'+blocked+'</b><span>Geblokkeerd</span></div><div><b>'+late+'</b><span>Te laat</span></div></div></section>'+
- '<section class="plan-controls"><label>Project<select id="taskProject"><option value="">Alle projecten</option>'+projects+'</select></label><label>Zoeken<input id="taskSearch" placeholder="Zoek taak, eigenaar of project"></label><label>Periode<select id="taskPeriod"><option value="all">Alle taken</option><option value="56">Komende 8 weken</option><option value="14">Komende 2 weken</option></select></label></section>'+
+ '<section class="plan-controls"><label>Project<select id="taskProject"><option value="">Alle projecten</option>'+projects+'</select></label><label>Zoeken<input id="taskSearch" placeholder="Zoek taak, eigenaar of project"></label><label>Periode<select id="taskPeriod"><option value="56" selected>Komende 8 weken</option><option value="all">Alle taken</option><option value="14">Komende 2 weken</option></select></label></section>'+
  '<div class="plan-board-head"><div><span class="section-kicker">WERKPAKKETTEN</span><h2>Actieve taken</h2></div><span class="plan-count">'+visible.length+' taken in de komende 8 weken</span></div>'+
  '<div id="planningBoard" class="plan-task-list">'+(rows||'<div class="plan-empty">Geen taken gevonden. Maak met de knop hierboven een nieuwe taak aan.</div>')+'</div>'+
  '<div class="plan-help"><b>Zo werkt het:</b> wijzig de velden op de kaart en klik op “Wijzigingen opslaan”. Via “Alle taakgegevens” kun je ook de projectfase, prioriteit en werkinstructie aanpassen.</div>';
