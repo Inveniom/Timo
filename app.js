@@ -240,7 +240,7 @@ function bindVisualTimeline(){
  const projectFilter=$("#planProjectFilter"),search=$("#planSearch");
  const refresh=()=>render();
  if(projectFilter)projectFilter.onchange=refresh;
- if(search)search.oninput=()=>{const q=search.value.toLowerCase();$$("[data-regie-task]").forEach(card=>{card.hidden=!card.innerText.toLowerCase().includes(q)})};
+ if(search)search.oninput=()=>{const q=search.value.toLowerCase();$$$("[data-regie-task]").forEach(card=>{card.hidden=!card.innerText.toLowerCase().includes(q)})};
  $("[data-regie-clear]")?.addEventListener("click",()=>{if(projectFilter)projectFilter.value="";if(search)search.value="";render()});
  $$("[data-regie-save]").forEach(button=>button.onclick=()=>{
   const card=button.closest("[data-regie-task]"),t=db.tasks.find(x=>x.id===button.dataset.regieSave);if(!card||!t)return;
@@ -252,11 +252,11 @@ function bindVisualTimeline(){
   log("Taak bijgewerkt vanuit projectregie: "+t.title,db.projects.find(p=>p.id===t.projectId));save();notify("Taak opgeslagen: "+t.title);render();
  });
  let draggedTaskId=null;
- $("[data-regie-task]").forEach(card=>{
+ $$("[data-regie-task]").forEach(card=>{
   card.addEventListener("dragstart",e=>{draggedTaskId=card.dataset.regieTask;e.dataTransfer.setData("text/plain",draggedTaskId);e.dataTransfer.effectAllowed="move";card.classList.add("is-dragging")});
-  card.addEventListener("dragend",()=>{draggedTaskId=null;card.classList.remove("is-dragging");$("[data-regie-lane]").forEach(l=>l.classList.remove("drag-over"))});
+  card.addEventListener("dragend",()=>{draggedTaskId=null;card.classList.remove("is-dragging");$$("[data-regie-lane]").forEach(l=>l.classList.remove("drag-over"))});
  });
- $("[data-regie-lane]").forEach(lane=>{
+ $$("[data-regie-lane]").forEach(lane=>{
   lane.addEventListener("dragover",e=>{e.preventDefault();e.dataTransfer.dropEffect="move";lane.classList.add("drag-over")});
   lane.addEventListener("dragleave",e=>{if(!lane.contains(e.relatedTarget))lane.classList.remove("drag-over")});
   lane.addEventListener("drop",e=>{e.preventDefault();lane.classList.remove("drag-over");const id=e.dataTransfer.getData("text/plain")||draggedTaskId,t=db.tasks.find(x=>x.id===id);if(!t||t.status===lane.dataset.regieLane)return;t.status=lane.dataset.regieLane;log("Taak verplaatst naar "+t.status+": "+t.title,db.projects.find(p=>p.id===t.projectId));save();notify("Taak verplaatst en opgeslagen: "+t.title);render()});
