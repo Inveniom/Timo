@@ -82,29 +82,24 @@ test("customer, staff and supplier share one project and terrain editor works", 
   await page.locator("#roleSelect").selectOption("staff");
   await expect(page.locator("#main")).toContainText("Goedemiddag, projectteam", {timeout:30000});
   console.log("CHECKPOINT staff loaded");
-  // Guided planning: visual timeline remains visible, and five clear steps control the workflow.
+  // New project regie workspace: visual timeline, editable workboard and drag-to-status.
   await page.locator("#nav [data-page=planning]").click();
-  await expect(page.locator(".plan-overview-timeline")).toBeVisible();
-  await expect(page.locator(".visual-timeline-row").first()).toBeVisible();
-  await expect(page.locator(".plan-step-button")).toHaveCount(5);
-  await page.locator('[data-plan-step="1"]').click();
-  await expect(page.locator(".plan-stage-task").first()).toBeVisible();
-  const taskCard=page.locator(".plan-stage-task").first();
-  const taskId=await taskCard.getAttribute("data-plan-task");
-  await taskCard.locator('[data-task-field="owner"]').fill("Test projectregisseur");
-  await taskCard.locator('[data-task-field="status"]').selectOption("In behandeling");
-  await taskCard.locator('[data-save-task]').click();
-  await expect(page.locator(".plan-stage-task").first().locator('[data-task-field="owner"]')).toHaveValue("Test projectregisseur");
-  await page.locator('[data-plan-step="2"]').click();
-  await expect(page.locator(".plan-drag-card").first()).toBeVisible();
-  await page.locator('[data-shift-task="1"]').first().click();
-  await expect(page.locator(".plan-drag-card").first()).toContainText("dagen");
-  await page.locator('[data-plan-step="3"]').click();
-  await expect(page.locator(".plan-review-grid")).toBeVisible();
-  await page.locator('[data-plan-step="4"]').click();
-  await expect(page.locator(".plan-save-panel")).toBeVisible();
-  await page.locator("#modal .modal-close").click().catch(()=>{});
-  console.log("CHECKPOINT staged visual planning, task edit and save work");
+  await expect(page.locator(".regie-timeline")).toBeVisible();
+  await expect(page.locator(".regie-time-row").first()).toBeVisible();
+  await expect(page.locator(".regie-board")).toBeVisible();
+  await expect(page.locator(".regie-lane")).toHaveCount(5);
+  const taskCard=page.locator(".regie-task-card").first();
+  const taskId=await taskCard.getAttribute("data-regie-task");
+  await taskCard.locator('[data-regie-field="owner"]').fill("Test projectregisseur");
+  await taskCard.locator('[data-regie-field="status"]').selectOption("In behandeling");
+  await taskCard.locator('[data-regie-save]').click();
+  await expect(page.locator('[data-regie-task="'+taskId+'"] [data-regie-field="owner"]')).toHaveValue("Test projectregisseur");
+  await expect(page.locator('[data-regie-task="'+taskId+'"] [data-regie-field="status"]')).toHaveValue("In behandeling");
+  await page.locator("#planSearch").fill("Test projectregisseur");
+  await expect(page.locator(".regie-task-card:visible")).toHaveCount(1);
+  await page.locator("[data-regie-clear]").click();
+  await expect(page.locator(".regie-task-card:visible").first()).toBeVisible();
+  console.log("CHECKPOINT project regie board, inline edit and save work");
 
   await page.locator("#nav [data-page=knowledge]").evaluate(el => el.click());
   await expect(page.locator("#main")).toContainText("Moederinformatie");
