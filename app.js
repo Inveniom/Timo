@@ -251,8 +251,18 @@ function bindVisualTimeline(){
   t.durationDays=Math.max(1,Math.round((scheduleDate(t.due)-scheduleDate(t.startDate))/86400000)+1);
   log("Taak bijgewerkt vanuit projectregie: "+t.title,db.projects.find(p=>p.id===t.projectId));save();notify("Taak opgeslagen: "+t.title);render();
  });
+ let draggedTaskId=null;
+ $("[data-regie-task]").forEach(card=>{
+  card.addEventListener("dragstart",e=>{draggedTaskId=card.dataset.regieTask;e.dataTransfer.setData("text/plain",draggedTaskId);e.dataTransfer.effectAllowed="move";card.classList.add("is-dragging")});
+  card.addEventListener("dragend",()=>{draggedTaskId=null;card.classList.remove("is-dragging");$("[data-regie-lane]").forEach(l=>l.classList.remove("drag-over"))});
+ });
+ $("[data-regie-lane]").forEach(lane=>{
+  lane.addEventListener("dragover",e=>{e.preventDefault();e.dataTransfer.dropEffect="move";lane.classList.add("drag-over")});
+  lane.addEventListener("dragleave",e=>{if(!lane.contains(e.relatedTarget))lane.classList.remove("drag-over")});
+  lane.addEventListener("drop",e=>{e.preventDefault();lane.classList.remove("drag-over");const id=e.dataTransfer.getData("text/plain")||draggedTaskId,t=db.tasks.find(x=>x.id===id);if(!t||t.status===lane.dataset.regieLane)return;t.status=lane.dataset.regieLane;log("Taak verplaatst naar "+t.status+": "+t.title,db.projects.find(p=>p.id===t.projectId));save();notify("Taak verplaatst en opgeslagen: "+t.title);render()});
+ });
  let active=null;
- $$("[data-regie-drag]").forEach(bar=>{
+ $("[data-regie-drag]").forEach(bar=>{
   bar.onpointerdown=e=>{if(e.button!==0)return;const track=bar.closest("[data-regie-track]"),t=db.tasks.find(x=>x.id===bar.dataset.regieDrag);if(!track||!t)return;active={id:t.id,x:e.clientX,px:track.getBoundingClientRect().width/42,delta:0};bar.setPointerCapture(e.pointerId);e.preventDefault()};
   bar.onpointermove=e=>{if(!active||active.id!==bar.dataset.regieDrag)return;active.delta=Math.round((e.clientX-active.x)/Math.max(1,active.px));const label=bar.querySelector("span");if(label)label.textContent=(active.delta?((active.delta>0?"+":"")+active.delta+" d"):"Sleep")};
   const finish=()=>{if(!active||active.id!==bar.dataset.regieDrag)return;const a=active;active=null;if(!a.delta)return;const t=db.tasks.find(x=>x.id===a.id),s=taskSchedule(t);t.startDate=shiftScheduleDate(s.start,a.delta);t.due=shiftScheduleDate(s.end,a.delta);t.durationDays=Math.max(1,Math.round((scheduleDate(t.due)-scheduleDate(t.startDate))/86400000)+1);log("Taak verschoven in projecttijdlijn: "+t.title,db.projects.find(p=>p.id===t.projectId));save();notify("Nieuwe planning opgeslagen: "+t.startDate+" t/m "+t.due);render()};
