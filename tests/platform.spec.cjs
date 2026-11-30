@@ -121,14 +121,21 @@ test("customer, staff and supplier share one project and terrain editor works", 
   console.log("CHECKPOINT knowledge edit saved");
   await expect(page.locator("#main")).toContainText("Gewijzigde moederinformatie.");
   await page.locator("#nav [data-page=cockpit]").evaluate(el => el.click());
+  console.log("CHECKPOINT cockpit opened");
   await expect(page.locator("#main")).toContainText("Projectcockpit");
+  console.log("CHECKPOINT cockpit visible");
   await page.locator("#contextSelect").selectOption("p-parkzicht");
+  console.log("CHECKPOINT staff project selected");
   await page.locator("#nav [data-page=products]").evaluate(el => el.click());
+  console.log("CHECKPOINT products opened");
   await expect(page.locator("#main")).toContainText("Financiën per onderdeel");
+  console.log("CHECKPOINT cost section visible");
   await expect(page.locator("#main [data-edit-cost]").first()).toBeVisible();
   await page.locator("#main [data-edit-cost]").first().click();
+  console.log("CHECKPOINT cost editor opened");
   await page.locator("#modal input[name=cost]").fill("12345");
   await page.locator("#modalSave").click();
+  console.log("CHECKPOINT cost saved");
   await expect(page.locator("#modal")).not.toBeVisible();
   await page.locator("#main [data-edit-cost]").first().click();
   await expect(page.locator("#modal input[name=cost]")).toHaveValue("12345");
@@ -136,6 +143,7 @@ test("customer, staff and supplier share one project and terrain editor works", 
 
   // A staff-created task assigned to a supplier appears in that supplier's workspace.
   await page.locator("#nav [data-page=tasks]").evaluate(el => el.click());
+  console.log("CHECKPOINT task register opened");
   await page.locator("#main [data-action=new-task]").click();
   await page.locator("#modal input[name=title]").fill("Browser test · montagecontrole");
   await page.locator('#modal select[name="projectId"]').selectOption("p-parkzicht");
@@ -147,6 +155,7 @@ test("customer, staff and supplier share one project and terrain editor works", 
   await page.locator('#modal select[name="status"]').selectOption("Nog niet gestart");
   await page.locator('#modal select[name="supplierId"]').selectOption("s-1");
   await page.locator("#modalSave").click();
+  console.log("CHECKPOINT task created");
   await expect(page.locator("#modal")).not.toBeVisible();
 
   // Verify that staff can reopen and edit the task, including its quick-choice controls.
