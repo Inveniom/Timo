@@ -171,7 +171,7 @@ test("customer, staff and supplier share one project and terrain editor works", 
   await page.locator("#nav [data-page=home]").click();
   await expect(page.locator("#supplierChatPanel")).toBeVisible();
   await expect(page.locator("#main")).toContainText("Wat hebben we van u nodig?");
-  await expect(page.locator("#main")).toContainText("Certificaten & verklaringen");
+  await expect(page.locator("#main")).toContainText("Certificaten en verklaringen");
   await page.locator("#supplierChatInput").fill("Welke documenten moet ik aanleveren?");
   await page.locator("#supplierChatInput").press("Enter");
   await expect(page.locator("#supplierChatLog")).toContainText("Thimo testantwoord");
