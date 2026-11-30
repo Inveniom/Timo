@@ -385,3 +385,77 @@ main{max-width:none;padding:30px clamp(18px,2.4vw,38px) 54px}
 @media(max-width:1200px){.plan-task-card{grid-template-columns:1fr;gap:12px}.plan-task-fields{grid-template-columns:repeat(3,minmax(0,1fr))}.plan-task-actions{flex-direction:row;flex-wrap:wrap}.plan-task-actions .btn{flex:1}}
 @media(max-width:760px){.plan-command{grid-template-columns:1fr;padding:20px}.plan-kpis{grid-template-columns:repeat(4,1fr)}.plan-controls{grid-template-columns:1fr}.plan-task-fields{grid-template-columns:1fr 1fr}.plan-edit-form .field-grid{grid-template-columns:1fr 1fr}}
 @media(max-width:460px){.plan-task-fields{grid-template-columns:1fr}.plan-kpis b{font-size:20px}.plan-edit-form .field-grid{grid-template-columns:1fr}.plan-board-head{align-items:start;gap:8px;flex-direction:column}}
+
+
+/* Step-based project planning: persistent visual timeline and guided task workflow */
+.plan-overview-timeline{margin:20px 0 24px;padding:0 18px 12px;overflow:hidden}
+.plan-timeline-heading{display:flex;align-items:end;justify-content:space-between;gap:16px;padding:18px 0 12px}
+.plan-timeline-heading h2{margin:4px 0;font:800 21px Manrope;color:#203a32}
+.plan-timeline-heading label{display:flex;flex-direction:column;gap:5px;font-size:11px;font-weight:750;color:#64736a;min-width:190px}
+.plan-timeline-heading select{padding:9px 10px;border:1px solid #dce5dc;border-radius:9px;background:#fff;color:#243b35}
+.visual-timeline-board{max-height:490px;overflow:auto}
+.visual-timeline-row{grid-template-columns:minmax(180px,230px) minmax(320px,1fr) minmax(115px,140px)}
+.visual-timeline-row .visual-task-title{font-size:12px}
+.visual-timeline-row .visual-task-state{justify-content:flex-end}
+.plan-stepper{margin:22px 0 36px;padding:22px;background:#f5f7f3;border:1px solid #e1e9df;border-radius:20px}
+.plan-stepper-head{display:flex;align-items:end;justify-content:space-between;gap:15px;margin-bottom:16px}
+.plan-stepper-head h2{margin:4px 0;font:800 22px Manrope;color:#203a32}
+.plan-step-count{font-size:11px;font-weight:850;letter-spacing:.1em;color:#72866c}
+.plan-step-nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-bottom:18px}
+.plan-step-button{display:flex;align-items:center;gap:9px;padding:12px 10px;border:1px solid #dfe7dd;border-radius:12px;background:#fff;color:#5f6e63;text-align:left;cursor:pointer}
+.plan-step-button span{display:grid;place-items:center;flex:0 0 28px;width:28px;height:28px;border-radius:50%;background:#eef2ec;color:#63765b;font-size:10px;font-weight:850}
+.plan-step-button b{font-size:11px;line-height:1.2}
+.plan-step-button.active{border-color:#314f43;background:#203d33;color:#fff;box-shadow:0 5px 16px #203d3320}
+.plan-step-button.active span{background:#d2e3b4;color:#203d33}
+.plan-step-button.done span{background:#d9e8cb;color:#3e6c45}
+.plan-stage-panel{padding:22px;background:#fff;border:1px solid #e1e8df;border-radius:16px;min-height:220px}
+.plan-stage-intro{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-bottom:18px}
+.plan-stage-intro h2{margin:4px 0;font:800 21px Manrope;color:#203a32}
+.plan-stage-intro p{margin:0;color:#758078;font-size:12px;max-width:680px}
+.plan-project-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.plan-project-tile{display:flex;flex-direction:column;gap:8px;align-items:flex-start;padding:18px;border:1px solid #e0e8de;border-radius:14px;background:linear-gradient(145deg,#fff,#f6f8f3);text-align:left;color:#263c31;cursor:pointer}
+.plan-project-tile.selected,.plan-project-tile:hover{border-color:#69895c;box-shadow:0 7px 18px #3b603014}
+.plan-project-tile b{font:800 18px Manrope}
+.plan-project-tile span:not(.section-kicker){font-size:11px;color:#778279}
+.plan-project-progress{width:100%;height:7px;border-radius:8px;background:#e8eee5;overflow:hidden}
+.plan-project-progress i{display:block;height:100%;background:#83a76b;border-radius:8px}
+.plan-project-tile small{font-size:10px;color:#71816d}
+.plan-stage-task-list{display:flex;flex-direction:column;gap:10px}
+.plan-stage-task{display:grid;grid-template-columns:minmax(170px,1fr) minmax(400px,2fr) auto;gap:14px;align-items:center;padding:14px;border:1px solid #e5ebe3;border-radius:13px;background:#fff}
+.plan-stage-task-title h3{margin:4px 0;font:750 14px Manrope;color:#273d32}
+.plan-stage-task-title small{font-size:10px;color:#7a867d}
+.plan-stage-task-fields{display:grid;grid-template-columns:1fr 1fr 1fr 1.1fr;gap:8px}
+.plan-stage-task-fields label{display:flex;flex-direction:column;gap:5px;font-size:10px;font-weight:750;color:#66746a}
+.plan-stage-task-fields input,.plan-stage-task-fields select{width:100%;min-width:0;padding:9px 7px;border:1px solid #dce5dc;border-radius:8px;font-size:11px;color:#263c31;background:#fff}
+.plan-stage-task-actions{display:flex;flex-direction:column;gap:6px}
+.plan-drag-list{display:flex;flex-direction:column;gap:9px}
+.plan-drag-card{display:grid;grid-template-columns:minmax(180px,1fr) minmax(300px,1.5fr) auto;gap:15px;align-items:center;padding:13px;border:1px solid #e4eae2;border-radius:12px}
+.plan-drag-card>div:first-child{display:flex;flex-direction:column;gap:4px;min-width:0}
+.plan-drag-card>div:first-child b{font-size:12px;color:#243a31}
+.plan-drag-card small{font-size:10px;color:#7b887e}
+.plan-drag-track{height:38px;position:relative;border-radius:9px;background:repeating-linear-gradient(90deg,#f6f8f4 0,#f6f8f4 calc(10% - 1px),#e6ece4 calc(10% - 1px),#e6ece4 10%);overflow:hidden;touch-action:pan-y}
+.plan-drag-track .visual-bar{top:6px;height:26px;touch-action:none;cursor:grab}
+.plan-drag-actions{display:flex;gap:5px;flex-wrap:wrap}
+.plan-review-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:16px}
+.plan-review-card{display:flex;flex-direction:column;gap:5px;padding:18px;border-radius:13px;background:#f1f5ee;border:1px solid #e1e9dc}
+.plan-review-card.warn{background:#fff5e9;border-color:#f0dfc8}
+.plan-review-card b{font:800 26px Manrope;color:#283e31}
+.plan-review-card span{font-size:11px;color:#738075}
+.plan-review-row{display:flex;align-items:center;gap:12px;padding:12px 2px;border-bottom:1px solid #edf1eb}
+.plan-review-row>div{display:flex;flex:1;flex-direction:column;gap:3px}
+.plan-review-row b{font-size:12px;color:#283e31}
+.plan-review-row small{font-size:10px;color:#7b887e}
+.plan-save-panel{display:flex;align-items:center;gap:16px;padding:22px;border-radius:15px;background:#eff5eb;border:1px solid #dce8d5}
+.plan-save-icon{display:grid;place-items:center;flex:0 0 46px;height:46px;border-radius:50%;background:#d6e8c8;color:#426b38;font-size:23px;font-weight:900}
+.plan-save-panel>div:nth-child(2){flex:1}
+.plan-save-panel h3{margin:0 0 5px;font:800 17px Manrope;color:#2d4333}
+.plan-save-panel p{margin:0;color:#6d7b70;font-size:12px;line-height:1.5}
+.plan-save-projects{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px}
+.plan-save-projects>div{display:flex;flex-direction:column;gap:4px;padding:13px;border:1px solid #e4ebe1;border-radius:10px;background:#fff}
+.plan-save-projects b{font-size:12px;color:#263d32}.plan-save-projects span{font-size:10px;color:#7b887e}
+.plan-step-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:16px}
+.plan-step-footer>span{font-size:11px;color:#77847a}
+.plan-step-footer button:disabled{opacity:.35;cursor:not-allowed}
+@media(max-width:1050px){.plan-stage-task{grid-template-columns:1fr}.plan-stage-task-fields{grid-template-columns:repeat(4,minmax(0,1fr))}.plan-stage-task-actions{flex-direction:row}.visual-timeline-row{grid-template-columns:minmax(160px,190px) minmax(260px,1fr) 100px}}
+@media(max-width:760px){.plan-stepper{padding:14px}.plan-step-nav{grid-template-columns:1fr 1fr}.plan-step-button:last-child{grid-column:span 2}.plan-stage-panel{padding:14px}.plan-project-tiles,.plan-review-grid,.plan-save-projects{grid-template-columns:1fr}.plan-stage-intro{align-items:flex-start;flex-direction:column}.plan-stage-task-fields{grid-template-columns:1fr 1fr}.plan-drag-card{grid-template-columns:1fr}.plan-save-panel{align-items:flex-start;flex-wrap:wrap}.plan-timeline-heading{align-items:flex-start;flex-direction:column}.visual-timeline-board{overflow-x:auto}.visual-timeline-axis,.visual-timeline-row{min-width:740px}}
+@media(max-width:430px){.plan-step-nav{grid-template-columns:1fr}.plan-step-button:last-child{grid-column:auto}.plan-stage-task-fields{grid-template-columns:1fr}.plan-step-footer{flex-wrap:wrap}}
