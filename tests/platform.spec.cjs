@@ -61,7 +61,40 @@ test("customer, staff and supplier share one project and terrain editor works", 
   await page.locator("#modal select[name=supplierId]").selectOption("s-1");
   await page.locator("#modalSave").click();
   await expect(page.locator("#modal")).not.toBeVisible();
-  await page.waitForTimeout(3000);
+  await page.waitForTimeout(1000);
+
+  // The staff planning page must be a real visual workspace, not the former static table.
+  await expect(page.locator("#main")).toContainText("Zesweekse tijdlijn");
+  await expect(page.locator("#timeline-task-heading")).toHaveCount(0);
+  await expect(page.locator("[data-timeline-task]").first()).toBeVisible();
+  const taskId = await page.locator("[data-timeline-task]").first().getAttribute("data-timeline-task");
+  const taskBar = page.locator('[data-timeline-task="' + taskId + '"]');
+  const barBox = await taskBar.boundingBox();
+  const dueBefore = await page.locator('[data-timeline-track="' + taskId + '"]').evaluate(el => el.closest(".timeline-row").innerText);
+  await page.mouse.move(barBox.x + barBox.width / 2, barBox.y + barBox.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(barBox.x + barBox.width / 2 + 70, barBox.y + barBox.height / 2, {steps:8});
+  await page.mouse.up();
+  await expect(page.locator("#saveAllTasks")).toBeEnabled();
+  await page.locator("#saveAllTasks").click();
+  await expect(page.locator("#saveAllTasks")).toBeDisabled();
+
+  // Owner, deadline and priority are directly editable from the card and saved together.
+  await page.locator('[data-task-view="board"]').click();
+  const taskCard = page.locator('[data-task-card="' + taskId + '"]');
+  await taskCard.locator('[data-task-field="owner"]').fill("Planningsteam test");
+  await taskCard.locator('[data-task-field="owner"]').dispatchEvent("change");
+  await taskCard.locator('[data-task-field="priority"]').selectOption("Kritiek");
+  await expect(page.locator("#saveAllTasks")).toBeEnabled();
+  await page.locator("#saveAllTasks").click();
+  await expect(page.locator("#saveAllTasks")).toBeDisabled();
+
+  // The list remains available as a secondary editing view.
+  await page.locator('[data-task-view="list"]').click();
+  await expect(page.locator(".task-list")).toBeVisible();
+  await expect(page.locator('.task-list [data-task-field="owner"]').first()).toBeVisible();
+
+  await page.waitForTimeout(2000);
 
   await page.locator("#roleSelect").selectOption("supplier");
   await expect(page.locator("#main")).toContainText("Uw opdrachten", {timeout:30000});
