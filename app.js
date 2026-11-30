@@ -240,9 +240,9 @@ function bindVisualTimeline(){
  const projectFilter=$("#planProjectFilter"),search=$("#planSearch");
  const refresh=()=>render();
  if(projectFilter)projectFilter.onchange=refresh;
- if(search)search.oninput=()=>{const q=search.value.toLowerCase();$("[data-regie-task]").forEach(card=>{card.hidden=!card.innerText.toLowerCase().includes(q)})};
+ if(search)search.oninput=()=>{const q=search.value.toLowerCase();$$("[data-regie-task]").forEach(card=>{card.hidden=!card.innerText.toLowerCase().includes(q)})};
  $("[data-regie-clear]")?.addEventListener("click",()=>{if(projectFilter)projectFilter.value="";if(search)search.value="";render()});
- $("[data-regie-save]").forEach(button=>button.onclick=()=>{
+ $$("[data-regie-save]").forEach(button=>button.onclick=()=>{
   const card=button.closest("[data-regie-task]"),t=db.tasks.find(x=>x.id===button.dataset.regieSave);if(!card||!t)return;
   const val=name=>card.querySelector('[data-regie-field="'+name+'"]')?.value||"";
   const due=val("due");if(due&&t.startDate&&due<t.startDate){notify("Deadline kan niet vóór de startdatum liggen.");return}
@@ -252,7 +252,7 @@ function bindVisualTimeline(){
   log("Taak bijgewerkt vanuit projectregie: "+t.title,db.projects.find(p=>p.id===t.projectId));save();notify("Taak opgeslagen: "+t.title);render();
  });
  let active=null;
- $("[data-regie-drag]").forEach(bar=>{
+ $$("[data-regie-drag]").forEach(bar=>{
   bar.onpointerdown=e=>{if(e.button!==0)return;const track=bar.closest("[data-regie-track]"),t=db.tasks.find(x=>x.id===bar.dataset.regieDrag);if(!track||!t)return;active={id:t.id,x:e.clientX,px:track.getBoundingClientRect().width/42,delta:0};bar.setPointerCapture(e.pointerId);e.preventDefault()};
   bar.onpointermove=e=>{if(!active||active.id!==bar.dataset.regieDrag)return;active.delta=Math.round((e.clientX-active.x)/Math.max(1,active.px));const label=bar.querySelector("span");if(label)label.textContent=(active.delta?((active.delta>0?"+":"")+active.delta+" d"):"Sleep")};
   const finish=()=>{if(!active||active.id!==bar.dataset.regieDrag)return;const a=active;active=null;if(!a.delta)return;const t=db.tasks.find(x=>x.id===a.id),s=taskSchedule(t);t.startDate=shiftScheduleDate(s.start,a.delta);t.due=shiftScheduleDate(s.end,a.delta);t.durationDays=Math.max(1,Math.round((scheduleDate(t.due)-scheduleDate(t.startDate))/86400000)+1);log("Taak verschoven in projecttijdlijn: "+t.title,db.projects.find(p=>p.id===t.projectId));save();notify("Nieuwe planning opgeslagen: "+t.startDate+" t/m "+t.due);render()};
