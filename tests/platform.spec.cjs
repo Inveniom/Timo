@@ -102,17 +102,23 @@ test("customer, staff and supplier share one project and terrain editor works", 
   console.log("CHECKPOINT project regie board, inline edit and save work");
 
   await page.locator("#nav [data-page=knowledge]").evaluate(el => el.click());
+  console.log("CHECKPOINT knowledge page opened");
   await expect(page.locator("#main")).toContainText("Moederinformatie");
+  console.log("CHECKPOINT knowledge heading visible");
   await expect(page.locator("#main")).toContainText("Positionering Thimo365");
+  console.log("CHECKPOINT knowledge seed visible");
   await page.locator("#main [data-master-add]").click();
+  console.log("CHECKPOINT knowledge add modal opened");
   await page.locator("#modal input[name=category]").fill("Browser test");
   await page.locator("#modal input[name=title]").fill("Testitem moederinformatie");
   await page.locator("#modal textarea[name=value]").fill("Dit is een controle op toevoegen en bewerken.");
   await page.locator("#modalSave").click();
+  console.log("CHECKPOINT knowledge item saved");
   await expect(page.locator("#main")).toContainText("Testitem moederinformatie");
   await page.locator('#main [data-master-edit]').last().click();
   await page.locator("#modal textarea[name=value]").fill("Gewijzigde moederinformatie.");
   await page.locator("#modalSave").click();
+  console.log("CHECKPOINT knowledge edit saved");
   await expect(page.locator("#main")).toContainText("Gewijzigde moederinformatie.");
   await page.locator("#nav [data-page=cockpit]").evaluate(el => el.click());
   await expect(page.locator("#main")).toContainText("Projectcockpit");
