@@ -240,7 +240,7 @@ function bindVisualTimeline(){
  const projectFilter=$("#planProjectFilter"),search=$("#planSearch");
  const refresh=()=>render();
  if(projectFilter)projectFilter.onchange=refresh;
- if(search)search.oninput=()=>{const q=search.value.toLowerCase();$$$("[data-regie-task]").forEach(card=>{card.hidden=!card.innerText.toLowerCase().includes(q)})};
+ if(search)search.oninput=()=>{const q=search.value.toLowerCase();$("[data-regie-task]").forEach(card=>{card.hidden=!card.innerText.toLowerCase().includes(q)})};
  $("[data-regie-clear]")?.addEventListener("click",()=>{if(projectFilter)projectFilter.value="";if(search)search.value="";render()});
  $$("[data-regie-save]").forEach(button=>button.onclick=()=>{
   const card=button.closest("[data-regie-task]"),t=db.tasks.find(x=>x.id===button.dataset.regieSave);if(!card||!t)return;
