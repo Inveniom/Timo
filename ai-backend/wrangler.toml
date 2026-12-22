@@ -1,3 +1,4 @@
+# Thimo365 industrial platform — deployed on the existing Cloudflare Worker
 name = "timo-agent"
 main = "worker.js"
 compatibility_date = "2026-11-27"
