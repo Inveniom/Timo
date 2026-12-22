@@ -52,7 +52,7 @@ test("new Thimo365 shell exposes all three roles, agents and BIM workspace", asy
   await page.locator("#terrainD").fill("50");
   await page.locator("#applyTerrain").click();
   await expect(page.locator("#unitGroup")).toBeVisible();
-  await page.locator("#groupRotation").fill("90");
+  await page.locator("#groupRotation").evaluate(el=>{el.value="90";el.dispatchEvent(new Event("input",{bubbles:true}))});
   await page.locator("#saveLayout").click();
   await expect(page.locator("#toast")).toContainText("Terreinopstelling opgeslagen");
   await page.locator(".nav [data-page=agents]").click();
