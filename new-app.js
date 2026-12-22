@@ -1,7 +1,7 @@
 import {importIfcFile} from "./ifc-import.js";
 import {renderIfcViewer} from "./ifc-viewer.js";
 import {parseIdsXml,validateIdsProfile} from "./ids-validator.js";
-const API="https://timo-agent.martijn-d1c.workers.dev";
+const API=new URLSearchParams(location.search).get("api")||"https://timo-agent.martijn-d1c.workers.dev";
 const $=s=>document.querySelector(s),esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const S={role:"client",page:"home",agent:"client",projectId:"p-parkzicht",supplierId:"s-1",token:"",data:null,chats:{client:[],staff:[],supplier:[]},ifcFile:null,ifcData:null,viewer:null,ids:null,report:null};
 const roles={client:["Klantomgeving","Thimo Ontwerpadviseur","Van eerste vraag tot een helder voorstel.","✦"],staff:["Thimo Team","Thimo Projectregie","Planning, besluiten, risico's en voortgang.","◈"],supplier:["Leveranciersomgeving","Thimo Partnercoach","Eigen opdrachten, technische vragen en leveringen.","⬡"]};
