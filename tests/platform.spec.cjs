@@ -96,7 +96,7 @@ test("new Thimo365 shell exposes all three roles, agents and BIM workspace", asy
   const ifcBuffer=Buffer.from(ifcText,"utf8");
   await page.locator("#ifcInput").setInputFiles({name:"sample.ifc",mimeType:"application/octet-stream",buffer:ifcBuffer});
   await expect(page.locator("#ifcStatus")).toContainText("Import geslaagd",{timeout:60000});
-  await expect(page.locator("#viewerCount")).not.toContainText("Wacht op IFC");
+  await expect(page.locator("#ifcObjects .ifc-object").first()).toBeVisible();
   await page.locator("#roleSelect").selectOption("supplier");
   await expect(page.locator("#mainContent")).toContainText("Leveranciersomgeving");
   await page.locator(".nav [data-page=partners]").click();
