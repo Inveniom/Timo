@@ -135,7 +135,7 @@ test("customer, staff and supplier share one project and terrain editor works", 
   await expect(page.locator("#main")).toContainText("Goedemiddag, projectteam", {timeout:30000});
   await page.locator("#nav [data-page=deliveries]").click();
   await expect(page.locator("#main")).toContainText("Browser test · levering gevelpanelen");
-  await page.locator("#main [data-delivery]").last().click();
+  await page.locator("#main tr").filter({hasText:"Browser test · levering gevelpanelen"}).locator("[data-delivery]").click();
   await page.locator("#modal select[name=status]").selectOption("Ontvangen");
   await page.locator("#modalSave").click();
   await expect(page.locator("#toast")).toContainText("centraal opgeslagen");
