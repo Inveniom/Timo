@@ -92,6 +92,25 @@ jobs:
           SUPPLIER_TOKEN=$(node -e 'console.log(JSON.parse(process.argv[1]).token)' "$SUPPLIER_AUTH")
           SUPPLIER_STATE=$(curl -fsS -H 'Origin: https://inveniom.github.io' -H "Authorization: Bearer $SUPPLIER_TOKEN" http://127.0.0.1:8787/api/state)
           node -e 'const s=JSON.parse(process.argv[1]);if(s.data.costs.length!==0||s.data.products.some(x=>"cost" in x||"sale" in x)||s.data.projects.some(p=>"budget" in p)||s.data.tasks.some(t=>t.supplierId!=="s-1")||!s.data.supplierOptions.some(x=>x.id==="s-2"))process.exit(1)' "$SUPPLIER_STATE"
+      - name: Test persistent object registry and Delta Engine API
+        run: |
+          set -euo pipefail
+          wrangler dev --config ai-backend/wrangler.toml --port 8789 --var DEMO_MODE:true > /tmp/thimo-delta-worker.log 2>&1 &
+          PID=$!
+          trap 'kill "$PID" 2>/dev/null || true' EXIT
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8789/ > /dev/null; then break; fi
+            sleep 2
+          done
+          AUTH=$(curl -fsS -H 'Origin: https://inveniom.github.io' -H 'Content-Type: application/json' -d '{"role":"staff"}' http://127.0.0.1:8789/api/auth)
+          TOKEN=$(node -e 'console.log(JSON.parse(process.argv[1]).token)' "$AUTH")
+          BODY='{"projectId":"p-parkzicht","label":"CI delta test","baseRevision":"VO-01","proposedRevision":"VO-02","base":[{"objectId":"ifc-wall-1","ifcType":"IfcWall","name":"North wall","properties":{"fireRating":"60 min","thicknessMm":280}}],"proposed":[{"objectId":"ifc-wall-1","ifcType":"IfcWall","name":"North wall","properties":{"fireRating":"90 min","thicknessMm":300}},{"objectId":"ifc-door-2","ifcType":"IfcDoor","name":"New entrance","properties":{}}]}'
+          RESULT=$(curl -fsS -X POST -H 'Origin: https://inveniom.github.io' -H 'Content-Type: application/json' -H "Authorization: Bearer $TOKEN" -d "$BODY" http://127.0.0.1:8789/api/delta/compare)
+          node -e 'const r=JSON.parse(process.argv[1]).report;if(r.counts.gewijzigd!==1||r.counts.toegevoegd!==1||r.counts.hoog!==1||r.releaseAllowed!==false||!r.changes[0].changedFields.includes("properties.fireRating"))process.exit(1)' "$RESULT"
+          REPORTS=$(curl -fsS -H 'Origin: https://inveniom.github.io' -H "Authorization: Bearer $TOKEN" 'http://127.0.0.1:8789/api/delta/reports?projectId=p-parkzicht')
+          node -e 'if(JSON.parse(process.argv[1]).reports.length!==1)process.exit(1)' "$REPORTS"
+          OBJECTS=$(curl -fsS -H 'Origin: https://inveniom.github.io' -H "Authorization: Bearer $TOKEN" 'http://127.0.0.1:8789/api/objects?projectId=p-parkzicht')
+          node -e 'const x=JSON.parse(process.argv[1]);if(x.objects.length!==2||!x.revisions.length)process.exit(1)' "$OBJECTS"
       - name: Install Playwright browser
         run: |
           npm init -y
