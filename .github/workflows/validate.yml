@@ -50,7 +50,7 @@ jobs:
           test -s /tmp/thimo-health.json
           wrangler dev --config ai-backend/wrangler.toml --port 8788 --var DEMO_MODE:false --var STAFF_ACCESS_CODE:ci-staff --var 'CLIENT_ACCESS_CODES_JSON:{"p-parkzicht":"ci-client"}' --var 'SUPPLIER_ACCESS_CODES_JSON:{"s-1":"ci-supplier"}' > /tmp/thimo-worker-secure.log 2>&1 &
           SECURE_PID=$!
-          trap 'kill "$PID" "$SECURE_PID" 2>/dev/null || true' EXIT
+          trap 'status=$?; echo "=== Worker smoke-test diagnostics ==="; echo "--- demo worker ---"; cat /tmp/thimo-worker.log || true; echo "--- secure worker ---"; cat /tmp/thimo-worker-secure.log || true; kill "$PID" "$SECURE_PID" 2>/dev/null || true; exit "$status"' EXIT
           for i in $(seq 1 30); do
             if curl -fsS http://127.0.0.1:8788/ > /dev/null; then break; fi
             sleep 2
