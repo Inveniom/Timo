@@ -2,14 +2,34 @@ const { test, expect } = require("@playwright/test");
 
 test("new Thimo365 shell exposes all three roles, agents and BIM workspace", async ({ page }) => {
   test.setTimeout(90000);
-  page.on("pageerror", e => console.log("PAGEERROR", e.message));
+  page.on("pageerror", e => console.log("PAGEERROR", e.stack||e.message));
   await page.route("https://fonts.googleapis.com/**", route => route.abort());
   await page.route("https://fonts.gstatic.com/**", route => route.abort());
   const api = "http://127.0.0.1:8787";
-  await page.route("**/api/chat", route => route.fulfill({
-    status: 200, contentType: "application/json",
-    body: JSON.stringify({answer:"Thimo testantwoord",proposal:"Testvoorstel",question:null})
-  }));
+  const mockData = {
+    projects:[{id:"p-parkzicht",customerId:"c-parkzicht",name:"Parkzicht",location:"Zwolle",unitCount:12,floorCount:2,moduleId:"m-365",phase:0,status:"Actief",target:"Wonen",planning:"Nog te bepalen",layout:{},proposal:"Voorlopig voorstel"}],
+    products:[{id:"m-365",code:"THIMO365",name:"Thimo365",category:"Standaardmodule",description:"Demo unit",status:"Concept",lengthM:7.2,widthM:3.6}],
+    tasks:[{id:"t-1",projectId:"p-parkzicht",supplierId:"s-1",title:"Controle maatvoering",status:"Nog niet gestart",phase:1,due:"2027-01-15"}],
+    suppliers:[{id:"s-1",name:"Demo leverancier",specialism:"Montage"}],
+    questions:[],decisions:[],documents:[],costs:[{id:"c-1",productId:"m-365",component:"Basisunit",unit:"per unit",cost:51000,sale:63000}],
+    deliveries:[],bimIssues:[],agentConversations:[]
+  };
+  await page.route("**/api/**", async route => {
+    const path = new URL(route.request().url()).pathname;
+    if(path==="/api/auth") return route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({token:"browser-test-token"})});
+    if(path==="/api/state") return route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({data:mockData,role:"staff"})});
+    if(path==="/api/chat") return route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({answer:"Thimo testantwoord",proposal:"Testvoorstel",question:null})});
+    if(path==="/api/record") {
+      const body=route.request().postDataJSON();
+      if(body?.collection && body?.record) {
+        mockData[body.collection]=mockData[body.collection]||[];
+        const ix=mockData[body.collection].findIndex(x=>x.id===body.record.id);
+        if(ix>=0) mockData[body.collection][ix]=body.record; else mockData[body.collection].push(body.record);
+      }
+      return route.fulfill({status:201,contentType:"application/json",body:JSON.stringify({ok:true})});
+    }
+    return route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,report:{counts:{},changes:[],releaseAllowed:false}})});
+  });
   await page.goto("http://127.0.0.1:4173/?api=" + encodeURIComponent(api), {waitUntil:"domcontentloaded"});
   await expect(page.locator("#mainContent")).toContainText("Van eerste idee tot");
   await expect(page.locator("#roleSelect")).toBeVisible();
