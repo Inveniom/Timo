@@ -32,6 +32,6 @@ De eerste dataset bevat PARKZICHT, DE GROENE HOF en HAVENKWARTIER. Alle prijzen 
 De demo-modus staat in de Worker-configuratie aan. Dit is uitsluitend voor testen met fictieve gegevens. **Zet DEMO_MODE uit en stel afzonderlijke toegangscodes in voordat echte klant-, personeels-, leveranciers- of financiële gegevens worden verwerkt.**
 
 ## Deployment
-De rebuild wordt eerst gecontroleerd op branch `rebuild/thimo365-platform`. Na controle kan deze naar `main` worden samengevoegd. De bestaande GitHub Pages- en Cloudflare Worker-workflows publiceren daarna de nieuwe versie.
+De nieuwe frontend wordt gecontroleerd via een review-branch en browseracceptatietests. Na een geslaagde controle wordt de release naar `main` samengevoegd. GitHub Actions publiceert vervolgens de statische website naar GitHub Pages en de backend naar de bestaande Cloudflare Worker. De live entrypoint gebruikt `new-app.js` en `new-styles.css`; de oude frontendbestanden zijn verwijderd.
 
 Zie `docs/ARCHITECTUUR.md` en `ai-backend/README.md` voor de functionele en technische uitgangspunten.
