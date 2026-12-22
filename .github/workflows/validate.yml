@@ -24,6 +24,10 @@ jobs:
         run: node --input-type=module --check < ifc-import.js
       - name: Check browser IFC 3D viewer module
         run: node --input-type=module --check < ifc-viewer.js
+      - name: Check IDS validator module
+        run: node --input-type=module --check < ids-validator.js
+      - name: Test IDS rule validation
+        run: node --test tests/ids-validator.test.mjs
       - name: Check Cloudflare Worker JavaScript
         run: node --check ai-backend/worker.js
       - name: Install Wrangler
