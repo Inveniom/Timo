@@ -42,7 +42,7 @@ jobs:
           set -euo pipefail
           wrangler dev --config ai-backend/wrangler.toml --port 8787 --var DEMO_MODE:true > /tmp/thimo-worker.log 2>&1 &
           PID=$!
-          trap 'kill "$PID" 2>/dev/null || true' EXIT
+          trap 'status=$?; echo "=== Worker smoke-test diagnostics ==="; echo "--- demo worker ---"; cat /tmp/thimo-worker.log || true; echo "--- secure worker ---"; cat /tmp/thimo-worker-secure.log || true; kill "$PID" "${SECURE_PID:-}" 2>/dev/null || true; exit "$status"' EXIT
           for i in $(seq 1 30); do
             if curl -fsS http://127.0.0.1:8787/ > /tmp/thimo-health.json; then break; fi
             sleep 2
