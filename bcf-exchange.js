@@ -1,7 +1,8 @@
 const JSZIP_URL="https://esm.sh/jszip@3.10.1";
 let zipPromise;
 async function getZip(){if(!zipPromise)zipPromise=import(JSZIP_URL).then(m=>m.default||m);return zipPromise}
-function local(node,name){return Array.from(node?.getElementsByTagName("*")||[]).find(x=>(x.localName||x.nodeName).split(":").pop().toLowerCase()===name.toLowerCase())}
+function locals(node,name){return Array.from(node?.getElementsByTagName("*")||[]).filter(x=>(x.localName||x.nodeName).split(":").pop().toLowerCase()===name.toLowerCase())}
+function local(node,name){return locals(node,name)[0]}
 function value(node,name){return String(local(node,name)?.textContent||"").trim()}
 function parseXml(text){const d=new DOMParser().parseFromString(text,"application/xml");if(d.querySelector("parsererror"))throw new Error("BCF XML bevat een parsefout.");return d}
 function uuid(){return globalThis.crypto?.randomUUID?.()||"xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==="x"?r:(r&3|8)).toString(16)})}
@@ -15,12 +16,16 @@ export async function importBcfFile(file){
   const folder=path.slice(0,path.lastIndexOf("/")+1),xml=await zip.file(path).async("text"),doc=parseXml(xml),topic=local(doc,"Topic");
   if(!topic)continue;
   const topicGuid=topic.getAttribute("Guid")||uuid(),title=value(topic,"Title")||"BCF-issue",description=value(topic,"Description"),priority=value(topic,"Priority")||"Normaal",status=value(topic,"TopicStatus")||"Open",assignedTo=value(topic,"AssignedTo");
-  const vp=local(doc,"ViewPoint"),vpFile=vp?.textContent?.trim();let objectId="";
-  if(vpFile&&zip.file(folder+vpFile)){
-   const vdoc=parseXml(await zip.file(folder+vpFile).async("text")),component=local(local(vdoc,"Selection"),"Component");
-   objectId=component?.getAttribute("IfcGuid")||"";
+  const objectIds=[];
+  for(const vp of locals(doc,"ViewPoint")){
+   const vpFile=vp.textContent?.trim();
+   if(!vpFile||!zip.file(folder+vpFile))continue;
+   const vdoc=parseXml(await zip.file(folder+vpFile).async("text"));
+   for(const selection of locals(vdoc,"Selection"))for(const component of locals(selection,"Component")){
+    const guid=component.getAttribute("IfcGuid");if(guid&&!objectIds.includes(guid))objectIds.push(guid);
+   }
   }
-  issues.push({id:"bcf-"+topicGuid,topicGuid,title,description,priority,status,assignedTo,objectId,objectName:"",ifcType:"",revision:"",source:"BCF-import",releaseAllowed:false});
+  issues.push({id:"bcf-"+topicGuid,topicGuid,title,description,priority,status,assignedTo,objectId:objectIds[0]||"",objectIds,objectName:"",ifcType:"",revision:"",source:"BCF-import",releaseAllowed:false});
  }
  if(!issues.length)throw new Error("Geen bruikbare BCF-topics aangetroffen.");
  return issues;
