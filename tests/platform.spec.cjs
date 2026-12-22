@@ -141,6 +141,15 @@ test("customer, staff and supplier share one project and terrain editor works", 
   await expect(page.locator("#toast")).toContainText("centraal opgeslagen");
   await page.locator("#nav [data-page=home]").click();
   await expect(page.locator("#staffChatLog")).toContainText("Thimo testantwoord");
+  await page.locator("#nav [data-page=delta]").click();
+  await page.locator("#main [data-action=new-bcf-issue]").click();
+  await page.locator("#modal input[name=title]").fill("Browser test · IFC clash");
+  await page.locator("#modal input[name=objectId]").fill("2Y4F8$ThimoIFCObject");
+  await page.locator("#modal textarea[name=description]").fill("Controleer de aansluiting met de aangrenzende gevel.");
+  await page.locator("#modalSave").click();
+  await expect(page.locator("#main")).toContainText("Browser test · IFC clash");
+  await page.locator("#nav [data-page=tasks]").click();
+  await expect(page.locator("#main")).toContainText("Beoordeel BIM-issue: Browser test · IFC clash");
   await page.locator("#nav [data-page=questions]").click();
   await expect(page.locator("#main")).toContainText("Partnercoach testvraag");
   const supplierQuestionCard=page.locator('#main .grid.cols-2 > .card').filter({hasText:"Partnercoach testvraag"});
@@ -159,6 +168,9 @@ test("customer, staff and supplier share one project and terrain editor works", 
   // Customer can open the terrain editor, switch floors and drag a module.
   await page.locator("#roleSelect").selectOption("client");
   await expect(page.locator("#main")).toContainText("Kies uw standaardunit");
+  await page.locator("#nav [data-page=logistics]").click();
+  await expect(page.locator("#main")).toContainText("Browser test · levering gevelpanelen");
+  await page.locator("#nav [data-page=home]").click();
   await page.locator("#nav [data-page=design]").evaluate(el => el.click());
   await expect(page.locator("#terrain svg")).toBeVisible({timeout:30000});
   console.log("CHECKPOINT terrain loaded");
