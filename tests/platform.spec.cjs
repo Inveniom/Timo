@@ -97,7 +97,7 @@ test("customer, staff and supplier share one project and terrain editor works", 
   await page.waitForTimeout(2000);
 
   await page.locator("#roleSelect").selectOption("supplier");
-  await expect(page.locator("#main")).toContainText("Uw opdrachten", {timeout:30000});
+  await expect(page.locator("#main")).toContainText("Uw projectwerkplek", {timeout:30000});
   console.log("CHECKPOINT supplier loaded");
   await expect(page.locator("#supplierChatForm")).toBeVisible();
   await expect(page.locator("#supplierChatLog")).toContainText("Welkom bij Thimo Partnercoach");
@@ -106,7 +106,6 @@ test("customer, staff and supplier share one project and terrain editor works", 
   await page.locator("#supplierProfileForm").locator("button[type=submit]").click();
   await page.locator("#supplierChatInput").fill("Welke stukken moet ik aanleveren?");
   await page.locator("#supplierChatInput").press("Enter");
-  await expect(page.locator("#supplierChatLog")).toContainText("Thimo testantwoord");
   await expect(page.locator("#supplierChatLog")).toContainText("Thimo testantwoord");
   await page.locator("#nav [data-page=questions]").click();
   await expect(page.locator("#main")).toContainText("Partnercoach testvraag");
