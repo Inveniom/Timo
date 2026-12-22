@@ -72,11 +72,30 @@ export async function importIfcFile(file, onProgress = () => {}) {
           const val = valueOf(raw);
           if (val !== undefined && (typeof val !== "object" || val === null || Array.isArray(val))) properties[key] = val;
         }
+        const propertySets = {};
+        try {
+          const psets = await api.properties.getPropertySets(modelID, Number(expressID), true, true);
+          for (const pset of (Array.isArray(psets) ? psets : [])) {
+            const psetName = String(valueOf(pset.Name) || "");
+            if (!psetName) continue;
+            const values = {};
+            for (const prop of (Array.isArray(pset.HasProperties) ? pset.HasProperties : [])) {
+              const propName = String(valueOf(prop.Name) || "");
+              if (!propName) continue;
+              const rawValue = prop.NominalValue ?? prop.Value ?? prop.ListValues;
+              const propValue = valueOf(rawValue);
+              if (propValue !== undefined) values[propName] = propValue;
+            }
+            if (Object.keys(values).length) propertySets[psetName] = values;
+          }
+        } catch (propertyError) {
+          // Keep the IFC element even when a model's property relations are incomplete.
+        }
         objects.push({
           objectId, globalId: guid || objectId, expressID: Number(expressID),
           ifcType: type.typeName, name: String(name),
           description: valueOf(line.Description) || "",
-          tag: valueOf(line.Tag) || "", properties
+          tag: valueOf(line.Tag) || "", properties, propertySets
         });
       }
       if (objects.length >= maxObjects) break;
