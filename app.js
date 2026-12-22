@@ -219,7 +219,8 @@ function bindCommon(){
  $$("#main [data-action]").forEach(b=>b.onclick=()=>action(b.dataset.action));
  $("#main [data-ifc-file]").forEach(input=>input.onchange=()=>{const file=input.files?.[0];if(file)importIfcIntoDelta(file,input.dataset.ifcFile)});
  const bcfList=$("#bcfIssueList");if(bcfList)bcfList.innerHTML=bimIssueListHtml(project().id);
- const idsFile=$("#idsFile");if(idsFile)idsFile.onchange=()=>loadIdsProfile(idsFile.files?.[0]);\n const bcfFile=$("#bcfFile");if(bcfFile)bcfFile.onchange=()=>{if(bcfFile.files?.[0])importBcfIntoProject(bcfFile.files[0]);};
+ const idsFile=$("#idsFile");if(idsFile)idsFile.onchange=()=>loadIdsProfile(idsFile.files?.[0]);
+ const bcfFile=$("#bcfFile");if(bcfFile)bcfFile.onchange=()=>{if(bcfFile.files?.[0])importBcfIntoProject(bcfFile.files[0]);};
  $("#main [data-bcf-status]").forEach(el=>el.onchange=async()=>{const issue=(db.bimIssues||[]).find(x=>x.id===el.dataset.bcfStatus);if(!issue)return;const previous=issue.status;issue.status=el.value;issue.updatedAt=new Date().toISOString();try{if(remoteEnabled)await pushRemoteRecord("bimIssues",issue);save();notify("BCF-issue bijgewerkt.");}catch(e){issue.status=previous;el.value=previous;notify("Status niet centraal opgeslagen: "+e.message);}});
  $$("#main [data-edit-task]").forEach(b=>b.onclick=()=>openTask(db.tasks.find(t=>t.id===b.dataset.editTask)));
  $$("#main [data-edit-product]").forEach(b=>b.onclick=()=>editProduct(b.dataset.editProduct));
