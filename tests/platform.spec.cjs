@@ -70,6 +70,7 @@ test("customer, staff and supplier share one project and terrain editor works", 
   if(dependencyId) await page.locator("#modal select[name=dependsOn]").selectOption(dependencyId);
   await page.locator("#modalSave").click();
   await expect(page.locator("#modal")).not.toBeVisible();
+  const dependentTaskId=await page.evaluate(()=>JSON.parse(localStorage.getItem("thimo365-next")).tasks.find(t=>t.title==="Browser test · montagecontrole")?.id);
   await page.waitForTimeout(1000);
 
   // The staff planning page must be a real visual workspace, not the former static table.
@@ -91,7 +92,8 @@ test("customer, staff and supplier share one project and terrain editor works", 
   // Owner, deadline and priority are directly editable from the card and saved together.
   await page.locator('[data-task-view="board"]').click();
   const taskCard = page.locator('[data-task-card="' + taskId + '"]');
-  const completionField=taskCard.locator('[data-task-field="status"]');
+  const dependentCard=page.locator('[data-task-card="' + dependentTaskId + '"]');
+  const completionField=dependentCard.locator('[data-task-field="status"]');
   const beforeCompletion=await completionField.inputValue();
   await completionField.selectOption("Afgerond");
   if(dependencyId) await expect(completionField).toHaveValue(beforeCompletion);
