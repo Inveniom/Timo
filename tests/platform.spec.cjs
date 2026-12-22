@@ -47,6 +47,10 @@ test("new Thimo365 shell exposes all three roles, agents and BIM workspace", asy
   await expect(page.locator("#mainContent")).toContainText("Acceptance test vraag");
   await page.locator(".nav [data-page=products]").click();
   await expect(page.locator("#mainContent")).toContainText("Producten & kostprijzen");
+  await page.locator(".nav [data-page=documents]").click();
+  await page.locator("#documentFile").setInputFiles({name:"projectnota.txt",mimeType:"text/plain",buffer:Buffer.from("Testdocument")});
+  await page.locator("#documentForm button[type=submit]").click();
+  await expect(page.locator("#mainContent")).toContainText("projectnota.txt");
   await page.locator(".nav [data-page=design]").click();
   await page.locator("#terrainW").fill("100");
   await page.locator("#terrainD").fill("50");
