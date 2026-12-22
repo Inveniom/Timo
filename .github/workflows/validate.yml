@@ -26,6 +26,8 @@ jobs:
         run: node --input-type=module --check < ifc-viewer.js
       - name: Check IDS validator module
         run: node --input-type=module --check < ids-validator.js
+      - name: Check BCF exchange module
+        run: node --input-type=module --check < bcf-exchange.js
       - name: Test IDS rule validation
         run: node --test tests/ids-validator.test.mjs
       - name: Check Cloudflare Worker JavaScript
