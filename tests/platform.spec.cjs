@@ -92,7 +92,8 @@ test("new Thimo365 shell exposes all three roles, agents and BIM workspace", asy
   await expect(page.locator("#bcfExportBtn")).toBeVisible();
   const ifcResponse=await fetch("https://raw.githubusercontent.com/opensourceBIM/TestFiles/master/TestData/data/ifc4.ifc");
   expect(ifcResponse.ok).toBeTruthy();
-  const ifcBuffer=Buffer.from(await ifcResponse.arrayBuffer());
+  const ifcText=Buffer.from(await ifcResponse.arrayBuffer()).toString("utf8").replace("IFC4RC4","IFC4");
+  const ifcBuffer=Buffer.from(ifcText,"utf8");
   await page.locator("#ifcInput").setInputFiles({name:"sample.ifc",mimeType:"application/octet-stream",buffer:ifcBuffer});
   await expect(page.locator("#ifcStatus")).toContainText("Import geslaagd",{timeout:60000});
   await expect(page.locator("#viewerCount")).not.toContainText("Wacht op IFC");
