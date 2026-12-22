@@ -21,6 +21,8 @@ jobs:
           node-version: "22"
       - name: Check frontend JavaScript
         run: node --check app.js
+      - name: Check new Thimo365 module
+        run: node --input-type=module --check < new-app.js
       - name: Check browser IFC importer module
         run: node --input-type=module --check < ifc-import.js
       - name: Check browser IFC 3D viewer module
