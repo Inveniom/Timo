@@ -13,7 +13,7 @@ test("new Thimo365 shell exposes all three roles, agents and BIM workspace", asy
     tasks:[{id:"t-1",projectId:"p-parkzicht",supplierId:"s-1",title:"Controle maatvoering",status:"Nog niet gestart",phase:1,due:"2027-01-15"}],
     suppliers:[{id:"s-1",name:"Demo leverancier",specialism:"Montage"}],
     questions:[],decisions:[],documents:[],costs:[{id:"c-1",productId:"m-365",component:"Basisunit",unit:"per unit",cost:51000,sale:63000}],
-    deliveries:[],bimIssues:[],agentConversations:[]
+    deliveries:[],bimIssues:[],projectEvents:[],agentConversations:[]
   };
   const cors = {"Access-Control-Allow-Origin":"http://127.0.0.1:4173","Access-Control-Allow-Headers":"Authorization, Content-Type","Access-Control-Allow-Methods":"GET, POST, OPTIONS"};
   const json = (route,status,body) => route.fulfill({status,headers:{...cors,"Content-Type":"application/json"},body:JSON.stringify(body)});
@@ -45,6 +45,8 @@ test("new Thimo365 shell exposes all three roles, agents and BIM workspace", asy
   await page.locator("#pLocation").fill("Testlocatie Zwolle");
   await page.locator("#projectForm button[type=submit]").click();
   await expect(page.locator("#toast")).toContainText("Projectgegevens opgeslagen");
+  await page.locator(".nav [data-page=activity]").click();
+  await expect(page.locator("#mainContent")).toContainText("Projectactiviteit");
   await page.locator(".nav [data-page=questions]").click();
   await page.locator("#qTitle").fill("Acceptance test vraag");
   await page.locator("#qBody").fill("Kan de planning worden bevestigd?");
