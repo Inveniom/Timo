@@ -8,6 +8,7 @@ test("new Thimo365 shell exposes all three roles, agents and BIM workspace", asy
   const api = "http://127.0.0.1:8787";
   const mockData = {
     projects:[{id:"p-parkzicht",customerId:"c-parkzicht",name:"Parkzicht",location:"Zwolle",unitCount:12,floorCount:2,moduleId:"m-365",phase:0,status:"Actief",target:"Wonen",planning:"Nog te bepalen",layout:{},proposal:"Voorlopig voorstel"}],
+    projectOptions:[{id:"p-parkzicht",name:"Parkzicht",customerId:"c-parkzicht"},{id:"p-groenehof",name:"De Groene Hof",customerId:"c-groenehof"},{id:"p-haven",name:"Havenkwartier",customerId:"c-haven"}],
     products:[{id:"m-365",code:"THIMO365",name:"Thimo365",category:"Standaardmodule",description:"Demo unit",status:"Concept",lengthM:7.2,widthM:3.6}],
     tasks:[{id:"t-1",projectId:"p-parkzicht",supplierId:"s-1",title:"Controle maatvoering",status:"Nog niet gestart",phase:1,due:"2027-01-15"}],
     suppliers:[{id:"s-1",name:"Demo leverancier",specialism:"Montage"}],
@@ -36,6 +37,7 @@ test("new Thimo365 shell exposes all three roles, agents and BIM workspace", asy
   await page.goto("http://127.0.0.1:4173/?api=" + encodeURIComponent(api), {waitUntil:"domcontentloaded"});
   await expect(page.locator("#mainContent")).toContainText("Van eerste idee tot");
   await expect(page.locator("#roleSelect")).toBeVisible();
+  await expect(page.locator("#projectSelect option")).toHaveCount(3);
   await page.locator("#roleSelect").selectOption("staff");
   await expect(page.locator("#mainContent")).toContainText("Thimo Projectregie");
   await page.locator(".nav [data-page=settings]").click();
