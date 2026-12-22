@@ -15,7 +15,7 @@ test("customer, staff and supplier share one project and terrain editor works", 
   // Wait for the central session before testing chat; otherwise bindChat correctly rejects the request.
   await page.waitForFunction(() => { try { return JSON.parse(localStorage.getItem("thimo365-next") || "{}").remoteStatus === "connected"; } catch { return false; } }, null, { timeout: 30000 });
   await expect(page.locator("#main")).toContainText("Uw bericht aan Thimo");
-  await page.route("**/api/chat", route => route.fulfill({status:200, contentType:"application/json", body:JSON.stringify({answer:"Thimo testantwoord", proposal:"Testvoorstel voor Parkzicht"})}));
+  await page.route("**/api/chat", route => { const body=route.request().postDataJSON(); const result=body?.mode==="supplier"?{answer:"Thimo testantwoord",question:{title:"Partnercoach testvraag",body:"Graag technische datasheet en revisie bevestigen.",blocking:false}}:{answer:"Thimo testantwoord",proposal:"Testvoorstel voor Parkzicht"}; return route.fulfill({status:200,contentType:"application/json",body:JSON.stringify(result)}); });
   await page.locator("#chatInput").fill("Kan er een extra entree komen?");
   await page.locator("#chatInput").press("Enter");
   await expect(page.locator("#chatLog")).toContainText("Thimo testantwoord");
@@ -107,6 +107,15 @@ test("customer, staff and supplier share one project and terrain editor works", 
   await page.locator("#supplierChatInput").fill("Welke stukken moet ik aanleveren?");
   await page.locator("#supplierChatInput").press("Enter");
   await expect(page.locator("#supplierChatLog")).toContainText("Thimo testantwoord");
+  await expect(page.locator("#supplierChatLog")).toContainText("Thimo testantwoord");
+  await page.locator("#nav [data-page=questions]").click();
+  await expect(page.locator("#main")).toContainText("Partnercoach testvraag");
+  await page.locator("#roleSelect").selectOption("staff");
+  await expect(page.locator("#main")).toContainText("Goedemiddag, projectteam", {timeout:30000});
+  await page.locator("#nav [data-page=questions]").click();
+  await expect(page.locator("#main")).toContainText("Partnercoach testvraag");
+  await page.locator("#roleSelect").selectOption("supplier");
+  await expect(page.locator("#main")).toContainText("Uw opdrachten", {timeout:30000});
   await page.locator("#nav [data-page=tasks]").click();
   await expect(page.locator("#main")).toContainText("Browser test · montagecontrole", { timeout: 10000 });
 
