@@ -82,7 +82,6 @@ async function importIfcIntoDelta(file,target){
   notify(result.objectCount+" IFC-objecten ingelezen.");
  }catch(e){status.textContent="Import mislukt: "+e.message;notify("IFC-import niet gelukt.");}
 }
-async 
 function bimIssueListHtml(projectId){
  const rows=(db.bimIssues||[]).filter(x=>x.projectId===projectId).sort((a,b)=>(b.updatedAt||b.createdAt||"").localeCompare(a.updatedAt||a.createdAt||""));
  if(!rows.length)return '<div class="notice">Nog geen BCF-issues voor dit project. Selecteer een IFC-bouwdeel en registreer de eerste bevinding.</div>';
