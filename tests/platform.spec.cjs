@@ -66,6 +66,8 @@ test("customer, staff and supplier share one project and terrain editor works", 
   await page.locator("#modal select[name=priority]").selectOption("Hoog");
   await page.locator("#modal select[name=status]").selectOption("Nog niet gestart");
   await page.locator("#modal select[name=supplierId]").selectOption("s-1");
+  const dependencyId=await page.evaluate(()=>{const d=JSON.parse(localStorage.getItem("thimo365-next"));return d.tasks.find(t=>t.projectId==="p-parkzicht"&&t.status!=="Afgerond")?.id||""});
+  if(dependencyId) await page.locator("#modal select[name=dependsOn]").selectOption(dependencyId);
   await page.locator("#modalSave").click();
   await expect(page.locator("#modal")).not.toBeVisible();
   await page.waitForTimeout(1000);
@@ -89,6 +91,10 @@ test("customer, staff and supplier share one project and terrain editor works", 
   // Owner, deadline and priority are directly editable from the card and saved together.
   await page.locator('[data-task-view="board"]').click();
   const taskCard = page.locator('[data-task-card="' + taskId + '"]');
+  const completionField=taskCard.locator('[data-task-field="status"]');
+  const beforeCompletion=await completionField.inputValue();
+  await completionField.selectOption("Afgerond");
+  if(dependencyId) await expect(completionField).toHaveValue(beforeCompletion);
   await taskCard.locator('[data-task-field="owner"]').fill("Planningsteam test");
   await taskCard.locator('[data-task-field="owner"]').dispatchEvent("change");
   await taskCard.locator('[data-task-field="priority"]').selectOption("Kritiek");
@@ -108,6 +114,12 @@ test("customer, staff and supplier share one project and terrain editor works", 
   console.log("CHECKPOINT supplier loaded");
   await page.locator("#nav [data-page=tasks]").click();
   await expect(page.locator("#main")).toContainText("Browser test · montagecontrole", { timeout: 10000 });
+  await page.locator("#nav [data-page=deliveries]").click();
+  await page.locator("#main [data-action=new-delivery]").click();
+  await page.locator("#modal input[name=item]").fill("Browser test · levering gevelpanelen");
+  await page.locator("#modalSave").click();
+  await expect(page.locator("#modal")).not.toBeVisible();
+  await expect(page.locator("#main")).toContainText("Browser test · levering gevelpanelen");
   await page.locator("#nav [data-page=home]").click();
   await expect(page.locator("#supplierChatForm")).toBeVisible();
   await expect(page.locator("#supplierChatLog")).toContainText("Welkom bij Thimo Partnercoach");
@@ -121,6 +133,12 @@ test("customer, staff and supplier share one project and terrain editor works", 
   await expect(page.locator("#main")).toContainText("Partnercoach testvraag");
   await page.locator("#roleSelect").selectOption("staff");
   await expect(page.locator("#main")).toContainText("Goedemiddag, projectteam", {timeout:30000});
+  await page.locator("#nav [data-page=deliveries]").click();
+  await expect(page.locator("#main")).toContainText("Browser test · levering gevelpanelen");
+  await page.locator("#main [data-delivery]").last().click();
+  await page.locator("#modal select[name=status]").selectOption("Ontvangen");
+  await page.locator("#modalSave").click();
+  await expect(page.locator("#toast")).toContainText("centraal opgeslagen");
   await expect(page.locator("#staffChatLog")).toContainText("Thimo testantwoord");
   await page.locator("#nav [data-page=questions]").click();
   await expect(page.locator("#main")).toContainText("Partnercoach testvraag");
