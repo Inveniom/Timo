@@ -122,7 +122,7 @@ test("customer, staff and supplier share one project and terrain editor works", 
   await page.locator('[data-answer]').fill("De datasheet is ontvangen en wordt door engineering beoordeeld.");
   await page.locator('[data-public]').check();
   await page.locator('[data-save-answer]').click();
-  await expect(page.locator("#main")).toContainText("Antwoord centraal opgeslagen");
+  await expect(page.locator("#toast")).toContainText("Antwoord centraal opgeslagen");
   await page.locator("#roleSelect").selectOption("supplier");
   await expect(page.locator("#main")).toContainText("Uw projectwerkplek", {timeout:30000});
   await page.locator("#nav [data-page=questions]").click();
