@@ -142,6 +142,11 @@ test("customer, staff and supplier share one project and terrain editor works", 
   await page.locator("#nav [data-page=home]").click();
   await expect(page.locator("#staffChatLog")).toContainText("Thimo testantwoord");
   await page.locator("#nav [data-page=delta]").click();
+  await page.locator("#main [data-action=run-delta]").click();
+  await expect(page.locator("#deltaResult")).toContainText("opvolgtaak aangemaakt");
+  await page.locator("#nav [data-page=tasks]").click();
+  await expect(page.locator("#main")).toContainText("Beoordeel IFC-revisie VO-02");
+  await page.locator("#nav [data-page=delta]").click();
   await page.locator("#main [data-action=new-bcf-issue]").click();
   await page.locator("#modal input[name=title]").fill("Browser test · IFC clash");
   await page.locator("#modal input[name=objectId]").fill("2Y4F8$ThimoIFCObject");
