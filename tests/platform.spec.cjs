@@ -38,6 +38,8 @@ test("customer, staff and supplier share one project and terrain editor works", 
   await page.locator("#staffChatInput").fill("Wat zijn de belangrijkste blokkades in dit project?");
   await page.locator("#staffChatInput").press("Enter");
   await expect(page.locator("#staffChatLog")).toContainText("Thimo testantwoord");
+  await expect(page.locator("#staffChatLog")).toContainText("Voorgesteld actieplan (ter beoordeling):");
+  await expect(page.locator("#staffChatLog")).toContainText("Testvoorstel voor Parkzicht");
   await page.locator("#nav [data-page=cockpit]").evaluate(el => el.click());
   await expect(page.locator("#main")).toContainText("Projectcockpit");
   await page.locator("#contextSelect").selectOption("p-parkzicht");
