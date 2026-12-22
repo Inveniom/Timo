@@ -101,6 +101,9 @@ test("customer, staff and supplier share one project and terrain editor works", 
   console.log("CHECKPOINT supplier loaded");
   await expect(page.locator("#supplierChatForm")).toBeVisible();
   await expect(page.locator("#supplierChatLog")).toContainText("Welkom bij Thimo Partnercoach");
+  await expect(page.locator("#supplierProfileForm")).toBeVisible();
+  await page.locator("#supplierProfileForm input[name=contactName]").fill("Partneracceptatie test");
+  await page.locator("#supplierProfileForm").locator("button[type=submit]").click();
   await page.locator("#supplierChatInput").fill("Welke stukken moet ik aanleveren?");
   await page.locator("#supplierChatInput").press("Enter");
   await expect(page.locator("#supplierChatLog")).toContainText("Thimo testantwoord");
