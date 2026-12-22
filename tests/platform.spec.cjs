@@ -15,6 +15,18 @@ test("new Thimo365 shell exposes all three roles, agents and BIM workspace", asy
   await expect(page.locator("#roleSelect")).toBeVisible();
   await page.locator("#roleSelect").selectOption("staff");
   await expect(page.locator("#mainContent")).toContainText("Thimo Projectregie");
+  await page.locator(".nav [data-page=settings]").click();
+  await expect(page.locator("#mainContent")).toContainText("Projectgegevens");
+  await page.locator("#pLocation").fill("Testlocatie Zwolle");
+  await page.locator("#projectForm button[type=submit]").click();
+  await expect(page.locator("#toast")).toContainText("Projectgegevens opgeslagen");
+  await page.locator(".nav [data-page=questions]").click();
+  await page.locator("#qTitle").fill("Acceptance test vraag");
+  await page.locator("#qBody").fill("Kan de planning worden bevestigd?");
+  await page.locator("#questionForm button[type=submit]").click();
+  await expect(page.locator("#mainContent")).toContainText("Acceptance test vraag");
+  await page.locator(".nav [data-page=products]").click();
+  await expect(page.locator("#mainContent")).toContainText("Producten & kostprijzen");
   await page.locator(".nav [data-page=agents]").click();
   await expect(page.locator("#mainContent")).toContainText("AI-agents die samenwerken");
   await expect(page.locator("#mainContent")).toContainText("Thimo Ontwerpadviseur");
