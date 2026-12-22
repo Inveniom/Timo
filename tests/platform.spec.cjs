@@ -34,6 +34,10 @@ test("customer, staff and supplier share one project and terrain editor works", 
   await page.locator("#roleSelect").selectOption("staff");
   await expect(page.locator("#main")).toContainText("Goedemiddag, projectteam", {timeout:30000});
   console.log("CHECKPOINT staff loaded");
+  await expect(page.locator("#staffChatForm")).toBeVisible();
+  await page.locator("#staffChatInput").fill("Wat zijn de belangrijkste blokkades in dit project?");
+  await page.locator("#staffChatInput").press("Enter");
+  await expect(page.locator("#staffChatLog")).toContainText("Thimo testantwoord");
   await page.locator("#nav [data-page=cockpit]").evaluate(el => el.click());
   await expect(page.locator("#main")).toContainText("Projectcockpit");
   await page.locator("#contextSelect").selectOption("p-parkzicht");
@@ -99,6 +103,8 @@ test("customer, staff and supplier share one project and terrain editor works", 
   await page.locator("#roleSelect").selectOption("supplier");
   await expect(page.locator("#main")).toContainText("Uw projectwerkplek", {timeout:30000});
   console.log("CHECKPOINT supplier loaded");
+  await page.locator("#nav [data-page=tasks]").click();
+  await expect(page.locator("#main")).toContainText("Browser test · montagecontrole", { timeout: 10000 });
   await expect(page.locator("#supplierChatForm")).toBeVisible();
   await expect(page.locator("#supplierChatLog")).toContainText("Welkom bij Thimo Partnercoach");
   await expect(page.locator("#supplierProfileForm")).toBeVisible();
@@ -113,8 +119,14 @@ test("customer, staff and supplier share one project and terrain editor works", 
   await expect(page.locator("#main")).toContainText("Goedemiddag, projectteam", {timeout:30000});
   await page.locator("#nav [data-page=questions]").click();
   await expect(page.locator("#main")).toContainText("Partnercoach testvraag");
+  await page.locator('[data-answer]').fill("De datasheet is ontvangen en wordt door engineering beoordeeld.");
+  await page.locator('[data-public]').check();
+  await page.locator('[data-save-answer]').click();
+  await expect(page.locator("#main")).toContainText("Antwoord centraal opgeslagen");
   await page.locator("#roleSelect").selectOption("supplier");
   await expect(page.locator("#main")).toContainText("Uw projectwerkplek", {timeout:30000});
+  await page.locator("#nav [data-page=questions]").click();
+  await expect(page.locator("#main")).toContainText("De datasheet is ontvangen en wordt door engineering beoordeeld.");
   await page.locator("#nav [data-page=tasks]").click();
   await expect(page.locator("#main")).toContainText("Browser test · montagecontrole", { timeout: 10000 });
 
