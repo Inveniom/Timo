@@ -6,6 +6,8 @@ test("customer, staff and supplier share one project and terrain editor works", 
   page.on("pageerror", err => console.log("PAGEERROR", err.message));
   page.on("requestfailed", req => console.log("REQUESTFAILED", req.url(), req.failure()?.errorText));
   const api = "http://127.0.0.1:8787";
+  // Simulate an older browser save that has projects/products but lacks newer collections such as tasks.
+  await page.addInitScript(() => localStorage.setItem("thimo365-next", JSON.stringify({projects:[{id:"p1",name:"Legacy Parkzicht",city:"Zwolle",units:12}],products:[{id:"m1",name:"Legacy unit"}],selectedProject:"p1"})));
   await page.route("https://fonts.googleapis.com/**", route => route.abort());
   await page.route("https://fonts.gstatic.com/**", route => route.abort());
   await page.goto("http://127.0.0.1:4173/?api=" + encodeURIComponent(api), { waitUntil: "domcontentloaded", timeout: 30000 });
