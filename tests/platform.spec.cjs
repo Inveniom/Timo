@@ -139,6 +139,7 @@ test("customer, staff and supplier share one project and terrain editor works", 
   await page.locator("#modal select[name=status]").selectOption("Ontvangen");
   await page.locator("#modalSave").click();
   await expect(page.locator("#toast")).toContainText("centraal opgeslagen");
+  await page.locator("#nav [data-page=home]").click();
   await expect(page.locator("#staffChatLog")).toContainText("Thimo testantwoord");
   await page.locator("#nav [data-page=questions]").click();
   await expect(page.locator("#main")).toContainText("Partnercoach testvraag");
