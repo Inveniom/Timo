@@ -20,6 +20,7 @@ test("customer, staff and supplier share one project and terrain editor works", 
   await page.locator("#chatInput").press("Enter");
   await expect(page.locator("#chatLog")).toContainText("Thimo testantwoord");
   await expect(page.locator("#proposalText")).toContainText("Testvoorstel voor Parkzicht");
+  await expect(page.locator("#main")).toContainText("Afstemming met Thimo bijgewerkt", {timeout:15000});
   await expect(page.locator("#contextSelect option")).toHaveCount(3);
 
   // The client chooses a project and changes the authoritative unit/floor brief.
