@@ -15,7 +15,7 @@ test("new Thimo365 shell exposes all three roles, agents and BIM workspace", asy
   await expect(page.locator("#roleSelect")).toBeVisible();
   await page.locator("#roleSelect").selectOption("staff");
   await expect(page.locator("#mainContent")).toContainText("Thimo Projectregie");
-  await page.locator("#mainContent [data-page=agents]").click();
+  await page.locator(".nav [data-page=agents]").click();
   await expect(page.locator("#mainContent")).toContainText("AI-agents die samenwerken");
   await expect(page.locator("#mainContent")).toContainText("Thimo Ontwerpadviseur");
   await expect(page.locator("#mainContent")).toContainText("Thimo Partnercoach");
@@ -23,16 +23,16 @@ test("new Thimo365 shell exposes all three roles, agents and BIM workspace", asy
   await page.locator("#chatInput").fill("Wat is de projectstatus?");
   await page.locator("#chatForm button[type=submit]").click();
   await expect(page.locator("#chatLog")).toContainText("Thimo testantwoord");
-  await page.locator("#mainContent [data-page=bim]").click();
+  await page.locator(".nav [data-page=bim]").click();
   await expect(page.locator("#mainContent")).toContainText("Modelbeheer & BIM");
   await expect(page.locator("#ifcInput")).toHaveAttribute("accept", ".ifc");
   await expect(page.locator("#idsInputBtn")).toBeVisible();
   await page.locator("#roleSelect").selectOption("supplier");
   await expect(page.locator("#mainContent")).toContainText("Leveranciersomgeving");
-  await page.locator("#mainContent [data-page=agents]").click();
+  await page.locator(".nav [data-page=agents]").click();
   await expect(page.locator("#mainContent")).toContainText("Thimo Partnercoach");
   await page.locator("#roleSelect").selectOption("client");
   await expect(page.locator("#mainContent")).toContainText("Klantomgeving");
-  await page.locator("#mainContent [data-page=projects]").click();
+  await page.locator(".nav [data-page=projects]").click();
   await expect(page.locator("#mainContent")).toContainText("Parkzicht");
 });
