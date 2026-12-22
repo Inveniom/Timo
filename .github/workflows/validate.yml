@@ -20,7 +20,9 @@ jobs:
         with:
           node-version: "22"
       - name: Check frontend JavaScript
-        run: node --check app.js
+        run: node --input-type=module --check < new-app.js
+      - name: Check new Thimo365 module
+        run: node --input-type=module --check < new-app.js
       - name: Check browser IFC importer module
         run: node --input-type=module --check < ifc-import.js
       - name: Check browser IFC 3D viewer module
@@ -150,6 +152,6 @@ jobs:
       - name: Check required application files
         run: |
           test -s index.html
-          test -s styles.css
-          test -s app.js
+          test -s new-styles.css
+          test -s new-app.js
           test -s ai-backend/wrangler.toml
