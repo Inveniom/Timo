@@ -117,6 +117,7 @@ test("customer, staff and supplier share one project and terrain editor works", 
   await expect(page.locator("#main")).toContainText("Partnercoach testvraag");
   await page.locator("#roleSelect").selectOption("staff");
   await expect(page.locator("#main")).toContainText("Goedemiddag, projectteam", {timeout:30000});
+  await expect(page.locator("#staffChatLog")).toContainText("Thimo testantwoord");
   await page.locator("#nav [data-page=questions]").click();
   await expect(page.locator("#main")).toContainText("Partnercoach testvraag");
   await page.locator('[data-answer]').fill("De datasheet is ontvangen en wordt door engineering beoordeeld.");
@@ -125,6 +126,7 @@ test("customer, staff and supplier share one project and terrain editor works", 
   await expect(page.locator("#toast")).toContainText("Antwoord centraal opgeslagen");
   await page.locator("#roleSelect").selectOption("supplier");
   await expect(page.locator("#main")).toContainText("Uw projectwerkplek", {timeout:30000});
+  await expect(page.locator("#supplierChatLog")).toContainText("Thimo testantwoord");
   await page.locator("#nav [data-page=questions]").click();
   await expect(page.locator("#main")).toContainText("De datasheet is ontvangen en wordt door engineering beoordeeld.");
   await page.locator("#nav [data-page=tasks]").click();
