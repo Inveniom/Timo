@@ -23,6 +23,16 @@ test("new Thimo365 shell exposes all three roles, agents and BIM workspace", asy
   await page.locator("#chatInput").fill("Wat is de projectstatus?");
   await page.locator("#chatForm button[type=submit]").click();
   await expect(page.locator("#chatLog")).toContainText("Thimo testantwoord");
+  await page.locator(".nav [data-page=planning]").click();
+  await expect(page.locator("#mainContent")).toContainText("Planning & taken");
+  await page.locator("#newTaskBtn").click();
+  await page.locator("#newTaskTitle").fill("Acceptance · controle montage");
+  await page.locator("#newTaskOwner").fill("Projectregie");
+  await page.locator("#saveNewTask").click();
+  const taskCard=page.locator("[data-task-card]").filter({hasText:"Acceptance · controle montage"});
+  await expect(taskCard).toBeVisible();
+  await taskCard.dragTo(page.locator("[data-status-lane='In uitvoering']"));
+  await expect(page.locator("[data-status-lane='In uitvoering'] [data-task-card]").filter({hasText:"Acceptance · controle montage"})).toBeVisible();
   await page.locator(".nav [data-page=bim]").click();
   await expect(page.locator("#mainContent")).toContainText("Modelbeheer & BIM");
   await expect(page.locator("#ifcInput")).toHaveAttribute("accept", ".ifc");
