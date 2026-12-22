@@ -105,6 +105,7 @@ test("customer, staff and supplier share one project and terrain editor works", 
   console.log("CHECKPOINT supplier loaded");
   await page.locator("#nav [data-page=tasks]").click();
   await expect(page.locator("#main")).toContainText("Browser test · montagecontrole", { timeout: 10000 });
+  await page.locator("#nav [data-page=home]").click();
   await expect(page.locator("#supplierChatForm")).toBeVisible();
   await expect(page.locator("#supplierChatLog")).toContainText("Welkom bij Thimo Partnercoach");
   await expect(page.locator("#supplierProfileForm")).toBeVisible();
