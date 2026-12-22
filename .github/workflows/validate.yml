@@ -108,7 +108,7 @@ jobs:
           OTHER_TOKEN=$(node -e 'console.log(JSON.parse(process.argv[1]).token)' "$OTHER_AUTH")
           CROSS_TASK=$(curl -sS -o /tmp/thimo-cross-task.json -w '%{http_code}' -X POST -H 'Origin: https://inveniom.github.io' -H 'Content-Type: application/json' -H "Authorization: Bearer $OTHER_TOKEN" -d "{\"collection\":\"tasks\",\"record\":{\"id\":\"$TASK_ID\",\"status\":\"Afgerond\"}}" http://127.0.0.1:8787/api/record)
           test "$CROSS_TASK" = "404"
-          CROSS_QUESTION=$(curl -sS -o /tmp/thimo-cross-question.json -w '%{http_code}' -X POST -H 'Origin: https://inveniom.github.io' -H 'Content-Type: application/json' -H "Authorization: Bearer $OTHER_TOKEN" -d '{"collection":"questions","record":{"id":"cross-supplier-question","projectId":"p-parkzicht","source":"supplier","title":"Cross supplier access test"}}' http://127.0.0.1:8787/api/record)
+          CROSS_QUESTION=$(curl -sS -o /tmp/thimo-cross-question.json -w '%{http_code}' -X POST -H 'Origin: https://inveniom.github.io' -H 'Content-Type: application/json' -H "Authorization: Bearer $OTHER_TOKEN" -d '{"collection":"questions","record":{"id":"cross-supplier-question","projectId":"p-unassigned","source":"supplier","title":"Cross supplier access test"}}' http://127.0.0.1:8787/api/record)
           test "$CROSS_QUESTION" = "403"
       - name: Test persistent object registry and Delta Engine API
         run: |
