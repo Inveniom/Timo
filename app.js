@@ -217,11 +217,11 @@ function bindCommon(){
  $$("#main [data-phase]").forEach(b=>b.onclick=()=>{if(role!=="staff")return;const p=project(),n=+b.dataset.phase;if(n>p.phase){const incomplete=db.tasks.filter(t=>t.projectId===p.id&&t.phase===p.phase&&t.status!=="Afgerond");if(incomplete.length){notify("Rond eerst alle taken in deze fase af.");return}if(!confirm("Bevestigt een bevoegde medewerker de faseovergang naar "+phases[n]+"?"))return}p.phase=n;log("Projectfase gewijzigd naar "+phases[n]);save();render()});
  $$("#main [data-floor]").forEach(b=>b.onclick=()=>{floor=+b.dataset.floor;selectedUnit=null;render()});
  $$("#main [data-action]").forEach(b=>b.onclick=()=>action(b.dataset.action));
- $("#main [data-ifc-file]").forEach(input=>input.onchange=()=>{const file=input.files?.[0];if(file)importIfcIntoDelta(file,input.dataset.ifcFile)});
+ $$("#main [data-ifc-file]").forEach(input=>input.onchange=()=>{const file=input.files?.[0];if(file)importIfcIntoDelta(file,input.dataset.ifcFile)});
  const bcfList=$("#bcfIssueList");if(bcfList)bcfList.innerHTML=bimIssueListHtml(project().id);
  const idsFile=$("#idsFile");if(idsFile)idsFile.onchange=()=>loadIdsProfile(idsFile.files?.[0]);
  const bcfFile=$("#bcfFile");if(bcfFile)bcfFile.onchange=()=>{if(bcfFile.files?.[0])importBcfIntoProject(bcfFile.files[0]);};
- $("#main [data-bcf-status]").forEach(el=>el.onchange=async()=>{const issue=(db.bimIssues||[]).find(x=>x.id===el.dataset.bcfStatus);if(!issue)return;const previous=issue.status;issue.status=el.value;issue.updatedAt=new Date().toISOString();try{if(remoteEnabled)await pushRemoteRecord("bimIssues",issue);save();notify("BCF-issue bijgewerkt.");}catch(e){issue.status=previous;el.value=previous;notify("Status niet centraal opgeslagen: "+e.message);}});
+ $$("#main [data-bcf-status]").forEach(el=>el.onchange=async()=>{const issue=(db.bimIssues||[]).find(x=>x.id===el.dataset.bcfStatus);if(!issue)return;const previous=issue.status;issue.status=el.value;issue.updatedAt=new Date().toISOString();try{if(remoteEnabled)await pushRemoteRecord("bimIssues",issue);save();notify("BCF-issue bijgewerkt.");}catch(e){issue.status=previous;el.value=previous;notify("Status niet centraal opgeslagen: "+e.message);}});
  $$("#main [data-edit-task]").forEach(b=>b.onclick=()=>openTask(db.tasks.find(t=>t.id===b.dataset.editTask)));
  $$("#main [data-edit-product]").forEach(b=>b.onclick=()=>editProduct(b.dataset.editProduct));
  $$("#main [data-edit-cost]").forEach(b=>b.onclick=()=>editCost(b.dataset.editCost));
