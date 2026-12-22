@@ -14,21 +14,24 @@ test("new Thimo365 shell exposes all three roles, agents and BIM workspace", asy
     questions:[],decisions:[],documents:[],costs:[{id:"c-1",productId:"m-365",component:"Basisunit",unit:"per unit",cost:51000,sale:63000}],
     deliveries:[],bimIssues:[],agentConversations:[]
   };
+  const cors = {"Access-Control-Allow-Origin":"http://127.0.0.1:4173","Access-Control-Allow-Headers":"Authorization, Content-Type","Access-Control-Allow-Methods":"GET, POST, OPTIONS"};
+  const json = (route,status,body) => route.fulfill({status,headers:{...cors,"Content-Type":"application/json"},body:JSON.stringify(body)});
   await page.route("**/api/**", async route => {
-    const path = new URL(route.request().url()).pathname;
-    if(path==="/api/auth") return route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({token:"browser-test-token"})});
-    if(path==="/api/state") return route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({data:mockData,role:"staff"})});
-    if(path==="/api/chat") return route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({answer:"Thimo testantwoord",proposal:"Testvoorstel",question:null})});
+    const req=route.request(),path=new URL(req.url()).pathname;
+    if(req.method()==="OPTIONS") return route.fulfill({status:204,headers:cors});
+    if(path==="/api/auth") return json(route,200,{token:"browser-test-token"});
+    if(path==="/api/state") return json(route,200,{data:mockData,role:"staff"});
+    if(path==="/api/chat") return json(route,200,{answer:"Thimo testantwoord",proposal:"Testvoorstel",question:null});
     if(path==="/api/record") {
-      const body=route.request().postDataJSON();
+      const body=req.postDataJSON();
       if(body?.collection && body?.record) {
         mockData[body.collection]=mockData[body.collection]||[];
         const ix=mockData[body.collection].findIndex(x=>x.id===body.record.id);
         if(ix>=0) mockData[body.collection][ix]=body.record; else mockData[body.collection].push(body.record);
       }
-      return route.fulfill({status:201,contentType:"application/json",body:JSON.stringify({ok:true})});
+      return json(route,201,{ok:true});
     }
-    return route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,report:{counts:{},changes:[],releaseAllowed:false}})});
+    return json(route,200,{ok:true,report:{counts:{},changes:[],releaseAllowed:false}});
   });
   await page.goto("http://127.0.0.1:4173/?api=" + encodeURIComponent(api), {waitUntil:"domcontentloaded"});
   await expect(page.locator("#mainContent")).toContainText("Van eerste idee tot");
