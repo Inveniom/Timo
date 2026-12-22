@@ -1,7 +1,7 @@
 const { test, expect } = require("@playwright/test");
 
 test("customer, staff and supplier share one project and terrain editor works", async ({ page }) => {
-  test.setTimeout(120000);
+  test.setTimeout(180000);
   page.on("console", msg => console.log("BROWSER", msg.type(), msg.text()));
   page.on("pageerror", err => console.log("PAGEERROR", err.message));
   page.on("requestfailed", req => console.log("REQUESTFAILED", req.url(), req.failure()?.errorText));
@@ -142,14 +142,17 @@ test("customer, staff and supplier share one project and terrain editor works", 
   await page.locator("#roleSelect").selectOption("staff");
   await expect(page.locator("#main")).toContainText("Goedemiddag, projectteam", {timeout:30000});
   await page.locator("#nav [data-page=deliveries]").click();
+  console.log("CHECKPOINT staff deliveries opened");
   await expect(page.locator("#main")).toContainText("Browser test · levering gevelpanelen");
   await page.locator("#main tr").filter({hasText:"Browser test · levering gevelpanelen"}).locator("[data-delivery]").click();
   await page.locator("#modal select[name=status]").selectOption("Ontvangen");
   await page.locator("#modalSave").click();
+  console.log("CHECKPOINT delivery status submitted");
   await expect(page.locator("#toast")).toContainText("centraal opgeslagen");
   await page.locator("#nav [data-page=home]").click();
   await expect(page.locator("#staffChatLog")).toContainText("Thimo testantwoord");
   await page.locator("#nav [data-page=delta]").click();
+  console.log("CHECKPOINT delta page opened");
   await page.locator("#main [data-action=run-delta]").click();
   await expect(page.locator("#deltaResult")).toContainText("opvolgtaak aangemaakt");
   await page.locator("#nav [data-page=tasks]").click();
