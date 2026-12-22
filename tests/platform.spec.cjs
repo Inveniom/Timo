@@ -121,9 +121,10 @@ test("customer, staff and supplier share one project and terrain editor works", 
   await expect(page.locator("#staffChatLog")).toContainText("Thimo testantwoord");
   await page.locator("#nav [data-page=questions]").click();
   await expect(page.locator("#main")).toContainText("Partnercoach testvraag");
-  await page.locator('[data-answer]').fill("De datasheet is ontvangen en wordt door engineering beoordeeld.");
-  await page.locator('[data-public]').check();
-  await page.locator('[data-save-answer]').click();
+  const supplierQuestionCard=page.locator('#main .grid.cols-2 > .card').filter({hasText:"Partnercoach testvraag"});
+  await supplierQuestionCard.locator('[data-answer]').fill("De datasheet is ontvangen en wordt door engineering beoordeeld.");
+  await supplierQuestionCard.locator('[data-public]').check();
+  await supplierQuestionCard.locator('[data-save-answer]').click();
   await expect(page.locator("#toast")).toContainText("Antwoord centraal opgeslagen");
   await page.locator("#roleSelect").selectOption("supplier");
   await expect(page.locator("#main")).toContainText("Uw projectwerkplek", {timeout:30000});
