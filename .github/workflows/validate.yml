@@ -134,7 +134,7 @@ jobs:
           OBJECTS=$(curl -fsS -H 'Origin: https://inveniom.github.io' -H "Authorization: Bearer $TOKEN" 'http://127.0.0.1:8789/api/objects?projectId=p-parkzicht')
           node -e 'const x=JSON.parse(process.argv[1]);if(x.objects.length!==0||!x.revisions.length)process.exit(1)' "$OBJECTS"
           REPORT_ID=$(node -e 'console.log(JSON.parse(process.argv[1]).report.id)' "$RESULT")
-          ACCEPT=$(curl -fsS -X POST -H 'Origin: https://inveniom.github.io' -H 'Content-Type: application/json' -H "Authorization: Bearer $TOKEN" -d "{\\"reportId\\":\\"$REPORT_ID\\",\\"note\\":\\"CI menselijke beoordeling\\"}" http://127.0.0.1:8789/api/delta/accept)
+          ACCEPT=$(curl -fsS -X POST -H 'Origin: https://inveniom.github.io' -H 'Content-Type: application/json' -H "Authorization: Bearer $TOKEN" -d '{"reportId":"'"$REPORT_ID"'","note":"CI menselijke beoordeling"}' http://127.0.0.1:8789/api/delta/accept)
           node -e 'if(JSON.parse(process.argv[1]).report.status!=="Geaccepteerd als modelstand")process.exit(1)' "$ACCEPT"
           OBJECTS=$(curl -fsS -H 'Origin: https://inveniom.github.io' -H "Authorization: Bearer $TOKEN" 'http://127.0.0.1:8789/api/objects?projectId=p-parkzicht')
           node -e 'const x=JSON.parse(process.argv[1]);if(x.objects.length!==2||!x.revisions.length)process.exit(1)' "$OBJECTS"
