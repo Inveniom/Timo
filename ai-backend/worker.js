@@ -64,6 +64,8 @@ export class ThimoDatabase{
  }
  put(collection,record){const projectId=record.projectId||(record.id&&record.id.startsWith("p-")?record.id:null);this.sql.exec("INSERT INTO records(collection,id,project_id,data,updated_at) VALUES(?,?,?,?,?) ON CONFLICT(collection,id) DO UPDATE SET project_id=excluded.project_id,data=excluded.data,updated_at=excluded.updated_at",collection,String(record.id),projectId,JSON.stringify(record),iso())}
  all(collection){return this.sql.exec("SELECT data FROM records WHERE collection=? ORDER BY id",collection).toArray().map(r=>JSON.parse(r.data))}
+ allForProject(collection,projectId){if(!projectId)return [];return this.sql.exec("SELECT data FROM records WHERE collection=? AND (project_id=? OR (project_id IS NULL AND json_extract(data,?)=?)) ORDER BY id",collection,projectId,"$.projectId",projectId).toArray().map(r=>JSON.parse(r.data))}
+ allForSupplier(collection,supplierId){if(!supplierId)return [];return this.sql.exec("SELECT data FROM records WHERE collection=? AND json_extract(data,?)=? ORDER BY id",collection,"$.supplierId",supplierId).toArray().map(r=>JSON.parse(r.data))}
  session(req){const token=(req.headers.get("Authorization")||"").replace(/^Bearer\s+/i,"").trim();if(!token)return null;const row=this.sql.exec("SELECT role,project_id,customer_id,supplier_id,expires_at FROM sessions WHERE token=?",token).toArray()[0];if(!row||row.expires_at<Date.now()){if(row)this.sql.exec("DELETE FROM sessions WHERE token=?",token);return null}return{token,role:row.role,projectId:row.project_id,customerId:row.customer_id,supplierId:row.supplier_id}}
  async fetch(req){
   const u=new URL(req.url),path=u.pathname,method=req.method;
@@ -75,7 +77,21 @@ export class ThimoDatabase{
   if(path==="/delta/reports"&&method==="GET"){if(s.role!=="staff")return send({error:"Alleen medewerkers kunnen delta-rapporten bekijken"},403);const projectId=safeText(new URL(req.url).searchParams.get("projectId")||"",100);return send({reports:this.all("deltaReports").filter(x=>!projectId||x.projectId===projectId).sort((a,b)=>b.createdAt.localeCompare(a.createdAt))})}
   if(path==="/delta/accept"&&method==="POST"){if(s.role!=="staff")return send({error:"Alleen medewerkers kunnen een modelstand accepteren"},403);const b=await parse(req),report=this.all("deltaReports").find(x=>x.id===safeText(b?.reportId,100));if(!report)return send({error:"Revisierapport niet gevonden"},404);if(report.status==="Geaccepteerd als modelstand")return send({error:"Deze revisie is al geaccepteerd"},409);const chunks=this.all("objectRevisions").filter(x=>x.projectId===report.projectId&&x.snapshot?.snapshotId===report.snapshotId&&x.snapshot?.reportId===report.id&&Array.isArray(x.snapshot?.objects)).sort((a,b)=>a.snapshot.chunkIndex-b.snapshot.chunkIndex),proposed=chunks.flatMap(x=>x.snapshot.objects);if(!chunks.length||proposed.length!==report.proposedCount)return send({error:"De voorgestelde modelrevisie ontbreekt of is onvolledig"},409);const prior=this.all("objects").filter(x=>x.projectId===report.projectId),byKey=new Map(prior.map(x=>[x.objectId,x]));this.sql.exec("DELETE FROM records WHERE collection='objects' AND project_id=?",report.projectId);for(const obj of proposed){const old=byKey.get(obj.objectId);this.put("objects",{id:old?.id||crypto.randomUUID(),projectId:report.projectId,...obj,revision:(old?.revision||0)+1,updatedAt:iso(),updatedBy:s.role})}report.status="Geaccepteerd als modelstand";report.acceptedAt=iso();report.acceptedBy=s.role;report.acceptanceNote=safeText(b.note||"",1000);this.put("deltaReports",report);this.sql.exec("INSERT INTO audit_events(id,role,action,collection,record_id,created_at) VALUES(?,?,?,?,?,?)",crypto.randomUUID(),s.role,"accept-model-revision","deltaReports",report.id,iso());return send({ok:true,report,objectCount:proposed.length})}
   if(path==="/state"&&method==="GET"){
-   const d={};for(const c of collections)d[c]=this.all(c);
+   const d={};
+   if(s.role==="client"){
+    const scoped=["questions","decisions","documents","requirements","changes","controls","phaseReleases","agentConversations","deliveries","projectEvents"];
+    for(const c of collections)d[c]=scoped.includes(c)?this.allForProject(c,s.projectId):[];
+    d.projects=this.all("projects");d.customers=this.all("customers");d.products=this.all("products");
+   }else if(s.role==="supplier"){
+    const scoped=["documents","objectRelations","questions","agentConversations","deliveries","projectEvents"];
+    for(const c of collections)d[c]=[];
+    d.suppliers=this.all("suppliers");d.tasks=this.allForSupplier("tasks",s.supplierId);d.products=this.all("products");
+    const projectIds=[...new Set(d.tasks.map(t=>t.projectId).filter(Boolean))];
+    for(const id of projectIds){
+     d.projects.push(...this.allForProject("projects",id));
+     for(const c of scoped)d[c].push(...this.allForProject(c,id));
+    }
+   }else for(const c of collections)d[c]=this.all(c);
    if(s.role==="client"){
     if(this.env.DEMO_MODE==="true")d.projectOptions=d.projects.map(p=>({id:p.id,name:p.name,customerId:p.customerId}));
     d.projects=d.projects.filter(p=>p.id===s.projectId).map(p=>{const safe={...p};delete safe.workflow;delete safe.internalNotes;delete safe.internalCalculation;delete safe.budget;delete safe.quotePrice;delete safe.contractPrice;delete safe.costPrice;delete safe.margin;return safe});d.customers=d.customers.filter(c=>c.id===(d.projects[0]?.customerId||s.customerId));
