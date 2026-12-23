@@ -50,7 +50,7 @@ export class ThimoDatabase{
     if(c==="projects"&&r.id!==s.projectId)return send({error:"Project niet toegankelijk"},403);
     if(c==="questions"&&r.projectId!==s.projectId)return send({error:"Project niet toegankelijk"},403);
     if(c==="agentConversations"&&(r.projectId!==s.projectId||r.agentRole!=="client"))return send({error:"Project niet toegankelijk"},403);
-    if(c==="projects"){const old=this.all("projects").find(p=>p.id===r.id);if(!old)return send({error:"Project niet gevonden"},404);const keys=["unitCount","floorCount","moduleId","location","budget","target","planning","layout","proposal","messages","access","routeNotes"];const next={...old};for(const k of keys)if(r[k]!==undefined)next[k]=r[k];this.put(c,next)}else this.put(c,{...r,source:"client"});
+    if(c==="projects"){const old=this.all("projects").find(p=>p.id===r.id);if(!old)return send({error:"Project niet gevonden"},404);const keys=["unitCount","floorCount","moduleId","location","clientBudget","target","planning","layout","proposal","messages","access","routeNotes"];const next={...old};for(const k of keys)if(r[k]!==undefined)next[k]=r[k];this.put(c,next)}else this.put(c,{...r,source:"client"});
    }else if(s.role==="supplier"){
     // Demo mode may relax login codes, never per-supplier ownership or project isolation.
     if(c==="tasks"){const old=this.all("tasks").find(t=>t.id===r.id);if(!old||old.supplierId!==s.supplierId)return send({error:"Opdracht niet gevonden"},404);if(r.status!==undefined)old.status=safeText(r.status,50);this.put(c,old)}
