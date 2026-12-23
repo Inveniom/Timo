@@ -320,7 +320,7 @@ function bindDragDrop(){
 document.addEventListener("change",e=>{
  if(e.target.name==="role"){const form=$("#t2-login-form");if(form){const role=e.target.value;$("#t2-access-fields").innerHTML=loginAccessFields(role,S.health?.demo,S.options.projects,S.options.suppliers);}}
  if(e.target.id==="t2-project-select")switchProject(e.target.value).catch(err=>toast(err.message,"error"));
- if(e.target.name==="supplierId"&&S.role==="staff")S.supplierId=e.target.value;
+ if(e.target.name==="supplierId"&&S.role==="staff"){S.supplierId=e.target.value;renderContent()}
  if(e.target.id==="t2-ifc-file"&&e.target.files?.[0])compareIfc(e.target.files[0]);
 });
 document.addEventListener("submit",async e=>{
