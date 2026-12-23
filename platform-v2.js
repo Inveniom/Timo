@@ -320,6 +320,7 @@ function bindDragDrop(){
 document.addEventListener("change",e=>{
  if(e.target.name==="role"){const form=$("#t2-login-form");if(form){const role=e.target.value;$("#t2-access-fields").innerHTML=loginAccessFields(role,S.health?.demo,S.options.projects,S.options.suppliers);}}
  if(e.target.id==="t2-project-select")switchProject(e.target.value).catch(err=>toast(err.message,"error"));
+ if(e.target.name==="supplierId"&&S.role==="staff")S.supplierId=e.target.value;
  if(e.target.id==="t2-ifc-file"&&e.target.files?.[0])compareIfc(e.target.files[0]);
 });
 document.addEventListener("submit",async e=>{
@@ -343,7 +344,7 @@ document.addEventListener("submit",async e=>{
  }catch(err){toast(err.message,"error")}
 });
 document.addEventListener("click",async e=>{
- const b=e.target.closest("[data-action],[data-page],[data-agent],[data-project],[data-edit-task],[data-object]");if(!b)return;
+ const b=e.target.closest("[data-action],[data-page],[data-agent],[data-project],[data-edit-task],[data-object],[data-supplier]");if(!b)return;
  try{
   if(b.dataset.page){S.page=b.dataset.page;if(S.page==="agent"||S.page==="agents")S.chat=[];renderContent();if(S.page==="planning")bindDragDrop()}
   else if(b.dataset.agent){S.agent=b.dataset.agent;S.page="agent";renderContent()}
