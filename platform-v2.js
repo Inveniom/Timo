@@ -122,7 +122,7 @@ function cockpit(){
 }
 function planning(){
  const tasks=projectTasks(),statuses=["Nog niet gestart","In uitvoering","Ter beoordeling","Afgerond"];
- return pageHeader("WERKPLANNING","Taken & planning","Een bewerkbaar werkbord met eigenaar, leverancier, fase, deadline en afhankelijkheden.")+'<div class="t2-kanban">'+statuses.map(st=>'<section class="t2-lane" data-lane="'+esc(st)+'"><header><b>'+st+'</b><span>'+tasks.filter(t=>t.status===st).length+'</span></header>'+tasks.filter(t=>t.status===st).map(t=>'<article class="t2-task-card" draggable="true" data-task="'+esc(t.id)+'"><div class="t2-task-card-top">'+tag(t.priority||"Normaal",t.priority==="Hoog"?"danger":"neutral")+'<span>'+esc(PHASE_CODES[Number(t.phase)||0])+'</span></div><b>'+esc(t.title)+'</b><p>'+esc(t.scope||t.description||"")+'</p><small>'+esc(t.owner||"Geen eigenaar")+' · '+date(t.due)+'</small><select class="t2-task-status" data-task-status="'+esc(t.id)+'">'+statuses.map(x=>'<option '+(x===t.status?"selected":"")+'>'+x+'</option>').join("")+'</select><button class="t2-text-btn" data-edit-task="'+esc(t.id)+'">Bewerken →</button></article>').join("")+'</section>').join("")+'</div>'+panel("Nieuwe taak",'<form id="t2-task-form" class="t2-form-grid">'+field("Taaknaam","title","","text",'required')+field("Verantwoordelijke","owner","Projectregie")+selectField("Leverancier","supplierId",[{value:"",label:"Niet gekoppeld"},...(S.data.suppliers||[]).map(s=>({value:s.id,label:s.name}))],"")+selectField("Fase","phase",PHASES.map((x,i)=>({value:i,label:x})),Number(currentProject()?.phase)||0)+selectField("Prioriteit","priority",["Laag","Normaal","Hoog","Kritiek"].map(x=>({value:x,label:x})),"Normaal")+field("Deadline","due","","date")+textarea("Scope / resultaat","scope","",2)+'<div class="t2-form-wide t2-form-end">'+button("Taak aanmaken","create-task","primary",'type="submit"')+'</div></form>');
+ return pageHeader("WERKPLANNING","Taken & planning","Een bewerkbaar werkbord met eigenaar, leverancier, fase, deadline en afhankelijkheden.")+'<div class="t2-kanban">'+statuses.map(st=>'<section class="t2-lane" data-lane="'+esc(st)+'"><header><b>'+st+'</b><span>'+tasks.filter(t=>t.status===st).length+'</span></header>'+tasks.filter(t=>t.status===st).map(t=>'<article class="t2-task-card" data-task="'+esc(t.id)+'"><div class="t2-task-card-top">'+tag(t.priority||"Normaal",t.priority==="Hoog"?"danger":"neutral")+'<span>'+esc(PHASE_CODES[Number(t.phase)||0])+'</span><span class="t2-task-drag-handle" draggable="true" data-task="'+esc(t.id)+'" title="Versleep taak">↕</span></div><b>'+esc(t.title)+'</b><p>'+esc(t.scope||t.description||"")+'</p><small>'+esc(t.owner||"Geen eigenaar")+' · '+date(t.due)+'</small><select class="t2-task-status" data-task-status="'+esc(t.id)+'">'+statuses.map(x=>'<option '+(x===t.status?"selected":"")+'>'+x+'</option>').join("")+'</select><button class="t2-text-btn" data-edit-task="'+esc(t.id)+'">Bewerken →</button></article>').join("")+'</section>').join("")+'</div>'+panel("Nieuwe taak",'<form id="t2-task-form" class="t2-form-grid">'+field("Taaknaam","title","","text",'required')+field("Verantwoordelijke","owner","Projectregie")+selectField("Leverancier","supplierId",[{value:"",label:"Niet gekoppeld"},...(S.data.suppliers||[]).map(s=>({value:s.id,label:s.name}))],"")+selectField("Fase","phase",PHASES.map((x,i)=>({value:i,label:x})),Number(currentProject()?.phase)||0)+selectField("Prioriteit","priority",["Laag","Normaal","Hoog","Kritiek"].map(x=>({value:x,label:x})),"Normaal")+field("Deadline","due","","date")+textarea("Scope / resultaat","scope","",2)+'<div class="t2-form-wide t2-form-end">'+button("Taak aanmaken","create-task","primary",'type="submit"')+'</div></form>');
 }
 function objects(){
  const objs=(S.data.objects||[]).filter(x=>x.projectId===S.projectId);
@@ -404,8 +404,38 @@ function editTask(id){
  save("tasks",{...t,title,status,due,updatedAt:new Date().toISOString()}).then(async()=>{await refresh();renderContent();toast("Taak bijgewerkt.")}).catch(e=>toast(e.message,"error"));
 }
 function bindDragDrop(){
- let dragged=null;$$(".t2-task-card").forEach(el=>{el.addEventListener("dragstart",e=>{dragged=el.dataset.task;if(e.dataTransfer){e.dataTransfer.setData("text/plain",dragged);e.dataTransfer.effectAllowed="move"}})});
- $$(".t2-lane").forEach(l=>{l.addEventListener("dragover",e=>e.preventDefault());l.addEventListener("drop",async e=>{e.preventDefault();if(!dragged)return;const t=(S.data.tasks||[]).find(x=>x.id===dragged);if(!t)return;try{await save("tasks",{...t,status:l.dataset.lane,updatedAt:new Date().toISOString()});await refresh();renderContent();toast("Planning bijgewerkt.")}catch(err){toast(err.message,"error")}dragged=null})});
+ if(bindDragDrop.bound)return;
+ bindDragDrop.bound=true;
+ let dragged=null,startX=0,startY=0,moved=false;
+ document.addEventListener("pointerdown",e=>{
+  const handle=e.target.closest?.(".t2-task-drag-handle");
+  if(!handle)return;
+  dragged=handle.dataset.task||"";
+  startX=e.clientX;startY=e.clientY;moved=false;
+ });
+ document.addEventListener("pointermove",e=>{
+  if(dragged&&Math.hypot(e.clientX-startX,e.clientY-startY)>6)moved=true;
+ });
+ document.addEventListener("pointerup",async e=>{
+  if(!dragged)return;
+  const taskId=dragged;dragged=null;
+  if(!moved)return;
+  const target=document.elementFromPoint(e.clientX,e.clientY)?.closest?.(".t2-lane");
+  const targetStatus=target?.dataset.lane||"";
+  if(!targetStatus)return;
+  const t=(S.data.tasks||[]).find(x=>x.id===taskId);
+  if(!t){toast("De versleepte taak is niet meer beschikbaar. Ververs de planning.","error");return}
+  if(t.status===targetStatus)return;
+  try{
+   await save("tasks",{...t,status:targetStatus,updatedAt:new Date().toISOString()});
+   await refresh();
+   const saved=(S.data.tasks||[]).find(x=>x.id===taskId);
+   if(!saved||saved.status!==targetStatus)throw new Error("De statuswijziging is niet teruggelezen uit de centrale database. De planning is niet bevestigd.");
+   renderContent();
+   toast("Planning bijgewerkt.","success");
+  }catch(err){toast(err.message,"error")}
+ });
+ document.addEventListener("pointercancel",()=>{dragged=null;moved=false});
 }
 document.addEventListener("change",e=>{
  if(e.target.name==="role"){const form=$("#t2-login-form");if(form){const role=e.target.value;$("#t2-access-fields").innerHTML=loginAccessFields(role,S.health?.demo,S.options.projects,S.options.suppliers);}}

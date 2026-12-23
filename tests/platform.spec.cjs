@@ -28,8 +28,9 @@ test("Thimo365 v2 uses the real Worker for all three portals and renders IFC mes
   console.log("TASK_CREATE_TOAST",await page.locator("#t2-toast").textContent());
   const task=page.locator(".t2-task-card").filter({hasText:"Acceptance · montage voorbereiden"});
   await expect(task).toBeVisible();
-  await expect(task).toHaveAttribute("draggable","true");
-  await task.dragTo(page.locator('.t2-lane[data-lane="In uitvoering"]'));
+  const dragHandle=task.locator(".t2-task-drag-handle");
+  await expect(dragHandle).toHaveAttribute("draggable","true");
+  await dragHandle.dragTo(page.locator('.t2-lane[data-lane="In uitvoering"]'));
   await expect(page.locator("#t2-toast")).toContainText("Planning bijgewerkt.");
   await expect(page.locator('.t2-lane[data-lane="In uitvoering"]')).toContainText("Acceptance · montage voorbereiden");
   await page.locator('[data-page="cockpit"]').click();
