@@ -85,7 +85,7 @@ test("new Thimo365 shell exposes all three roles, agents and BIM workspace", asy
   await taskCard.dragTo(page.locator("[data-status-lane='In uitvoering']"));
   await expect(page.locator("[data-status-lane='In uitvoering'] [data-task-card]").filter({hasText:"Acceptance · controle montage"})).toBeVisible();
   await page.locator(".nav [data-page=bim]").click();
-  await expect(page.locator("#mainContent")).toContainText("Modelbeheer & BIM");
+  await expect(page.locator("#mainContent")).toContainText("Van IFC-model naar gecontroleerde ketenregie.");
   await expect(page.locator("#ifcInput")).toHaveAttribute("accept", ".ifc");
   await expect(page.locator("#idsInputBtn")).toBeVisible();
   await expect(page.locator("#bcfInputBtn")).toBeVisible();
@@ -95,8 +95,13 @@ test("new Thimo365 shell exposes all three roles, agents and BIM workspace", asy
   const ifcText=Buffer.from(await ifcResponse.arrayBuffer()).toString("utf8").replace("IFC4RC4","IFC4");
   const ifcBuffer=Buffer.from(ifcText,"utf8");
   await page.locator("#ifcInput").setInputFiles({name:"sample.ifc",mimeType:"application/octet-stream",buffer:ifcBuffer});
-  await expect(page.locator("#ifcStatus")).toContainText("Import geslaagd",{timeout:60000});
+  await expect(page.locator("#ifcStatus")).toContainText("IFC-data ingelezen",{timeout:90000});
   await expect(page.locator("#ifcObjects .ifc-object").first()).toBeVisible();
+  await expect(page.locator("#viewerCount")).toContainText("3D-viewer gereed",{timeout:180000});
+  await expect(page.locator("#ifcViewer canvas")).toBeVisible();
+  await expect(page.locator("#objectRegistryStats")).toContainText("objecten geregistreerd");
+  await expect(page.locator("#supplierPassportForm")).toBeVisible();
+  await expect(page.locator("#compilePackageBtn")).toBeVisible();
   await page.locator("#roleSelect").selectOption("supplier");
   await expect(page.locator("#mainContent")).toContainText("Leveranciersomgeving");
   await page.locator(".nav [data-page=partners]").click();
