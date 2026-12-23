@@ -317,7 +317,7 @@ async function compareIfc(file){
   const label=prompt("Naam van deze IFC-revisie:",file.name.replace(/\.ifc$/i,""))||file.name;
   const r=await request("/api/delta/compare","POST",{projectId:S.projectId,base,proposed:next,label,baseRevision:base.length?"Geaccepteerde modelstand":"Eerste import",proposedRevision:label});
   S.delta=r.report;await refresh();renderContent();
-  if(status)status.textContent="IFC-data ingelezen · "+parsed.schema+" · "+parsed.objectCount+" objecten · revisievergelijking gereed. De nieuwe modelstand is nog niet geaccepteerd.";
+  const refreshedStatus=$("#t2-ifc-status");if(refreshedStatus)refreshedStatus.textContent="IFC-data ingelezen · "+parsed.schema+" · "+parsed.objectCount+" objecten · revisievergelijking gereed. De nieuwe modelstand is nog niet geaccepteerd.";
   toast("IFC ingelezen en vergeleken. Beoordeel de verschillen voordat u de modelstand accepteert.","success");
  }catch(e){if(status)status.textContent="IFC-import mislukt: "+e.message;toast(e.message,"error")}
 }
