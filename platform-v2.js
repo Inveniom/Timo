@@ -231,6 +231,7 @@ async function signIn(form){
  await refresh();
  if(role==="staff"&&!S.projectId)S.projectId=S.data.projects?.[0]?.id||"";
  if(role==="supplier")S.projectId=S.data.projects?.[0]?.id||"";
+ if(role==="staff"||role==="supplier")await refresh();
  const convo=(S.data.agentConversations||[]).find(x=>x.projectId===S.projectId&&x.agentRole===role&&(role!=="supplier"||x.supplierId===S.supplierId));S.chat=convo?.messages||[];
  if(role==="client")S.projectId=S.data.projects?.[0]?.id||body.projectId;
  S.page=role==="staff"?"portfolio":"overview";S.agent=role==="client"?"design":role==="supplier"?"supplier":"chain";render();toast("Verbonden met de centrale Thimo365-projectdatabase.","success");
