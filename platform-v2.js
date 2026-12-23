@@ -361,10 +361,10 @@ async function sendAgent(form){
  S.chat.push({role:"user",content:text});renderContent();const agent=AGENTS.find(a=>a.id===S.agent)||AGENTS[0];
  const prompt="Focusrol: "+agent.name+". Taak: "+agent.desc+" Werk vanuit de actuele projectdata. Benoem feiten, aannames, ontbrekende gegevens en vervolgacties. Neem geen technische, contractuele of productievrijgavebesluiten.";
  try{
-  const history=S.chat.slice(0,-1).slice(-10);const r=await request("/api/chat","POST",{mode:S.role==="client"?"client":S.role==="supplier"?"supplier":"staff",projectId:S.projectId,supplierId:S.supplierId,messages:[...history,{role:"user",content:prompt+"\n\n"+text}]});
+  const history=S.chat.slice(0,-1).slice(-10);const r=await request("/api/chat","POST",{mode:S.role==="client"?"client":S.role==="supplier"?"supplier":"staff",agentId:S.role==="staff"?S.agent:S.role==="supplier"?"supplier":"design",projectId:S.projectId,supplierId:S.supplierId,messages:[...history,{role:"user",content:prompt+"\n\n"+text}]});
   const answer=r.answer||"Ik kon geen antwoord opstellen.";S.chat.push({role:"assistant",content:answer});
   if(r.question){const q={id:uid("question"),projectId:S.projectId,title:r.question.title,body:r.question.body,source:S.role,status:"Open",visibility:S.role==="client"?"customer":S.role==="supplier"?"supplier":"internal",blocking:!!r.question.blocking,createdAt:new Date().toISOString()};await save("questions",q)}
-  const convo={id:"conversation-"+S.role+"-"+S.projectId+"-"+(S.supplierId||"none"),projectId:S.projectId,agentRole:S.role, supplierId:S.supplierId||undefined,messages:S.chat.slice(-20),updatedAt:new Date().toISOString()};
+  const convo={id:"conversation-"+S.role+"-"+S.projectId+"-"+(S.supplierId||"none"),projectId:S.projectId,agentRole:S.role,agentId:S.role==="staff"?S.agent:S.role==="supplier"?"supplier":"design",supplierId:S.supplierId||undefined,messages:S.chat.slice(-20),updatedAt:new Date().toISOString()};
   await save("agentConversations",convo);await refresh();renderContent();
  }catch(e){S.chat.push({role:"assistant",content:"De AI-service is op dit moment niet beschikbaar: "+e.message});renderContent();toast(e.message,"error")}
 }
