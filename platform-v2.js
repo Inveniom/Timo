@@ -3,7 +3,7 @@ import {renderIfcViewer} from "./ifc-viewer.js";
 import {parseIdsXml,validateIdsProfile} from "./ids-validator.js";
 import {importBcfFile,exportBcfFile} from "./bcf-exchange.js";
 
-const API="https://timo-agent.martijn-d1c.workers.dev";
+const API=new URLSearchParams(location.search).get("api")||"https://timo-agent.martijn-d1c.workers.dev";
 const $=s=>document.querySelector(s),$$=s=>Array.from(document.querySelectorAll(s));
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const uid=prefix=>(prefix||"r")+"-"+crypto.randomUUID();
