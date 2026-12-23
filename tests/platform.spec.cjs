@@ -77,7 +77,9 @@ test("Thimo365 v2 uses the real Worker for all three portals and renders IFC mes
   await expect(page.locator("#t2-content")).not.toContainText("52000");
   await page.locator('[data-page="design"]').click();
   await expect(page.locator("#t2-site-stage")).toBeVisible();
-  await expect(page.locator("#t2-unit-group .t2-site-unit")).toHaveCount(24);
+  await expect(page.locator(".t2-floor-tabs button")).toHaveCount(3);
+  await page.locator('.t2-floor-tabs button[data-floor="1"]').click();
+  await expect(page.locator("#t2-unit-group .t2-site-unit")).toHaveCount(8);
   await page.locator('[data-action="save-layout"]').click();
   await expect(page.locator("#t2-toast")).toContainText("Terreinopstelling opgeslagen");
   await page.locator('[data-page="logistics"]').click();
