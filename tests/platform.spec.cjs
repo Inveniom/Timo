@@ -35,6 +35,11 @@ test("Thimo365 v2 uses the real Worker for all three portals and renders IFC mes
   await expect(page.locator("#t2-toast")).toContainText("Kostprijs- en verkoopprijsregel opgeslagen");
   await page.locator('[data-page="agents"]').click();
   await expect(page.locator(".t2-agent-menu button")).toHaveCount(6);
+  await page.locator('[data-page="knowledge"]').click();
+  await page.locator('#t2-master-form input[name="title"]').fill("Test kennisitem v2");
+  await page.locator('#t2-master-form textarea[name="value"]').fill("Centrale broninformatie voor acceptatietest.");
+  await page.locator('#t2-master-form button[type=submit]').click();
+  await expect(page.locator("#t2-content")).toContainText("Test kennisitem v2");
 
   // Real IFC sample: test actual geometry generation, not merely a placeholder canvas.
   await page.locator('[data-page="delta"]').click();
