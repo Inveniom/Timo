@@ -155,6 +155,7 @@ export default{async fetch(request,env){
   let p=null,context="",system=[];
   if(b.mode==="staff"){
    if(session.role!=="staff")return send({error:"Alleen Thimo-medewerkers kunnen de projectregie-agent gebruiken"},403,cors);
+   if(!["ifc","chain","quality","planning","design","supplier"].includes(b.agentId))return send({error:"Onbekend Thimo-specialisme"},400,cors);
    p=(data.projects||[]).find(x=>x.id===b.projectId);if(!p)return send({error:"Project niet gevonden"},404,cors);
    const customer=(data.customers||[]).find(x=>x.id===p.customerId)||{},module=(data.products||[]).find(x=>x.id===p.moduleId)||{};
    const tasks=(data.tasks||[]).filter(t=>t.projectId===p.id),questions=(data.questions||[]).filter(q=>q.projectId===p.id),decisions=(data.decisions||[]).filter(d=>d.projectId===p.id),suppliers=(data.suppliers||[]),deliveries=(data.deliveries||[]).filter(d=>d.projectId===p.id),documents=(data.documents||[]).filter(d=>d.projectId===p.id),costs=(data.costs||[]).filter(c=>c.productId===p.moduleId||c.productId==="shared");
