@@ -13,7 +13,7 @@ test("new Thimo365 shell exposes all three roles, agents and BIM workspace", asy
     tasks:[{id:"t-1",projectId:"p-parkzicht",supplierId:"s-1",title:"Controle maatvoering",status:"Nog niet gestart",phase:1,due:"2027-01-15"}],
     suppliers:[{id:"s-1",name:"Demo leverancier",specialism:"Montage"}],
     questions:[],decisions:[],documents:[],costs:[{id:"c-1",productId:"m-365",component:"Basisunit",unit:"per unit",cost:51000,sale:63000}],
-    deliveries:[],bimIssues:[],projectEvents:[],agentConversations:[]
+    deliveries:[],bimIssues:[],projectEvents:[],agentConversations:[],objects:[],objectRevisions:[],deltaReports:[]
   };
   const cors = {"Access-Control-Allow-Origin":"http://127.0.0.1:4173","Access-Control-Allow-Headers":"Authorization, Content-Type","Access-Control-Allow-Methods":"GET, POST, OPTIONS"};
   const json = (route,status,body) => route.fulfill({status,headers:{...cors,"Content-Type":"application/json"},body:JSON.stringify(body)});
@@ -32,6 +32,14 @@ test("new Thimo365 shell exposes all three roles, agents and BIM workspace", asy
       }
       return json(route,201,{ok:true});
     }
+    if(path==="/api/delta/compare"&&req.method()==="POST") {
+      const body=req.postDataJSON();
+      mockData.objects=(body.proposed||[]).map(o=>({...o,projectId:body.projectId}));
+      const report={id:"delta-test",projectId:body.projectId,counts:{toegevoegd:body.proposed?.length||0,gewijzigd:0,verwijderd:0,hoog:0},changes:[],status:"Analyse · menselijke beoordeling vereist",releaseAllowed:false};
+      mockData.deltaReports=[report];
+      return json(route,201,{report});
+    }
+    if(path==="/api/objects") return json(route,200,{objects:mockData.objects||[],revisions:mockData.objectRevisions||[]});
     return json(route,200,{ok:true,report:{counts:{},changes:[],releaseAllowed:false}});
   });
   await page.goto("http://127.0.0.1:4173/?api=" + encodeURIComponent(api), {waitUntil:"domcontentloaded"});
@@ -100,6 +108,9 @@ test("new Thimo365 shell exposes all three roles, agents and BIM workspace", asy
   await expect(page.locator("#viewerCount")).toContainText("3D-viewer gereed",{timeout:180000});
   await expect(page.locator("#ifcViewer canvas")).toBeVisible();
   await expect(page.locator("#objectRegistryStats")).toContainText("objecten geregistreerd");
+  await page.locator("#ifcRevisionInput").setInputFiles({name:"sample-revision.ifc",mimeType:"application/octet-stream",buffer:ifcBuffer});
+  await expect(page.locator("#deltaStatus")).toContainText("Vergelijking gereed",{timeout:90000});
+  await expect(page.locator("#deltaReport")).toContainText("wijzigingen met hoge prioriteit");
   await expect(page.locator("#supplierPassportForm")).toBeVisible();
   await expect(page.locator("#compilePackageBtn")).toBeVisible();
   await page.locator("#roleSelect").selectOption("supplier");
@@ -107,6 +118,11 @@ test("new Thimo365 shell exposes all three roles, agents and BIM workspace", asy
   await page.locator(".nav [data-page=partners]").click();
   await expect(page.locator("#supplierProfile")).toBeVisible();
   await page.locator("#sContact").fill("Demo contact");
+  await page.locator("#sManufacturingLimits").fill("Gevelpanelen tot 3,6 meter");
+  await page.locator("#sTolerances").fill("± 2 mm, te valideren");
+  await page.locator("#sFileFormats").fill("IFC, PDF, CSV");
+  await page.locator("#sSustainability").fill("EPD beschikbaar");
+  await page.locator("#sPassportConfirm").check();
   await page.locator("#supplierProfile button[type=submit]").click();
   await expect(page.locator("#toast")).toContainText("leveranciersprofiel is bijgewerkt");
   await page.locator(".nav [data-page=agents]").click();
