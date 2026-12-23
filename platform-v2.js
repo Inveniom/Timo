@@ -179,6 +179,30 @@ function audit(){
  const events=(S.data.projectEvents||[]).filter(e=>!S.projectId||e.projectId===S.projectId).slice().reverse();
  return pageHeader("HERLEIDBAARHEID","Audit & projecthistorie","Wie deed wat, wanneer, op basis van welke versie en met welk gevolg.")+panel("Projectlogboek",events.map(e=>'<div class="t2-activity"><i></i><div><b>'+esc(e.title)+'</b><p>'+esc(e.detail||"")+'</p><small>'+date(e.createdAt)+' · '+esc(e.actor||"")+' · '+esc(e.type||"")+'</small></div></div>').join("")||empty("Nog geen historie","Mutaties en besluiten verschijnen hier chronologisch."));
 }
+function wireDesign(){
+ const stage=$("#t2-site-stage"),group=$("#t2-unit-group"),rotation=$("#t2-layout-rotation");
+ if(!stage||!group)return;
+ let dragging=false,startX=0,startY=0,originX=0,originY=0;
+ group.addEventListener("pointerdown",e=>{dragging=true;startX=e.clientX;startY=e.clientY;originX=Number.parseFloat(group.style.left)||0;originY=Number.parseFloat(group.style.top)||0;group.setPointerCapture(e.pointerId);group.classList.add("dragging");e.preventDefault()});
+ group.addEventListener("pointermove",e=>{if(!dragging)return;const maxX=Math.max(0,stage.clientWidth-group.offsetWidth),maxY=Math.max(0,stage.clientHeight-group.offsetHeight);const x=Math.max(0,Math.min(maxX,originX+e.clientX-startX)),y=Math.max(0,Math.min(maxY,originY+e.clientY-startY));group.style.left=x+"px";group.style.top=y+"px";S.layoutDraft.x=x;S.layoutDraft.y=y});
+ const stop=()=>{dragging=false;group.classList.remove("dragging")};
+ group.addEventListener("pointerup",stop);group.addEventListener("pointercancel",stop);
+ if(rotation)rotation.addEventListener("input",()=>{const v=Number(rotation.value)||0;group.style.transform="rotate("+v+"deg)";S.layoutDraft.rotation=v;const label=$("#t2-layout-angle");if(label)label.textContent=v+"°"});
+}
+async function saveLayout(){
+ const p=currentProject();if(!p)throw new Error("Geen project geselecteerd.");
+ const terrainW=Number($("#t2-terrain-width")?.value),terrainD=Number($("#t2-terrain-depth")?.value),unitW=Number($("#t2-unit-width")?.value),unitL=Number($("#t2-unit-length")?.value),count=Number(p.unitCount)||0;
+ if([terrainW,terrainD,unitW,unitL].some(x=>!Number.isFinite(x)||x<=0))throw new Error("Vul geldige terrein- en unitafmetingen in.");
+ const cols=Math.max(1,Math.ceil(Math.sqrt(count*terrainW/terrainD))),rows=Math.ceil(count/cols);
+ const units=Array.from({length:count},(_,i)=>({id:"unit-"+String(i+1).padStart(3,"0"),x:i%cols,y:Math.floor(i/cols),floor:0}));
+ const layout={...(p.layout||{}),terrainWidthM:terrainW,terrainDepthM:terrainD,unitWidthM:unitW,unitLengthM:unitL,x:Number(S.layoutDraft?.x)||0,y:Number(S.layoutDraft?.y)||0,rotation:Number(S.layoutDraft?.rotation)||0,units,grid:{columns:cols,rows},dimensionStatus:"Projectinvoer · technische maatvoering te bevestigen",updatedAt:new Date().toISOString()};
+ await save("projects",{...p,layout});await refresh();renderContent();toast("Terreinopstelling opgeslagen. Technische en geografische toetsing blijft vereist.","success");
+}
+async function saveLogistics(form){
+ const p=currentProject(),fd=new FormData(form);
+ const routeNotes={origin:String(fd.get("origin")||""),port:String(fd.get("port")||"Port of Rotterdam"),deliveryWindow:String(fd.get("deliveryWindow")||""),maxLength:String(fd.get("maxLength")||""),maxWidth:String(fd.get("maxWidth")||""),crane:String(fd.get("crane")||""),access:String(fd.get("access")||""),notes:String(fd.get("notes")||""),updatedAt:new Date().toISOString()};
+ await save("projects",{...p,location:String(fd.get("projectAddress")||p.location||""),routeNotes});await refresh();renderContent();toast("Logistieke uitgangspunten opgeslagen; transport nog niet geboekt.","success");
+}
 function renderContent(){
  const pages={overview,intake,design,logistics,proposal,portfolio,cockpit,planning,objects,delta,suppliers,passport,flex,compiler,products,documents,questions,decisions,agent:agentPage,agents:agentPage,work,deliveries,audit};
  const root=$("#t2-content");if(!root)return;
@@ -350,6 +374,7 @@ document.addEventListener("submit",async e=>{
   else if(f.id==="t2-project-form")await submitProject(f);
   else if(f.id==="t2-new-project")await createProject(f);
   else if(f.id==="t2-task-form")await createTask(f);
+  else if(f.id==="t2-logistics-form")await saveLogistics(f);
   else if(f.id==="t2-supplier-task")await createSupplierTask(f);
   else if(f.id==="t2-question-form")await createQuestion(f);
   else if(f.id==="t2-passport-form")await saveSupplierPassport(f);
@@ -378,6 +403,8 @@ document.addEventListener("click",async e=>{
    case"goto-intake":S.page="intake";renderContent();break;
    case"goto-project":S.page="intake";renderContent();break;
    case"goto-delta":S.page="delta";renderContent();break;
+   case"goto-agent":S.page="agent";renderContent();break;
+   case"save-layout":await saveLayout();break;
    case"save-flex":await saveFlex();break;
    case"validate-passport":await validatePassport();break;
    case"release-phase":await releasePhase();break;
