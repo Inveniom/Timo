@@ -42,6 +42,10 @@ The technology approach is hybrid: reuse mature IFC/CDE/viewer/IDS/BCF and ERP/C
 - AI proposes and explains. Software validates. An authorised human makes binding technical, contractual and production decisions.
 - Internal cost data and other suppliers' data are excluded from customer and supplier views.
 
+## Database compatibility
+
+The Cloudflare Durable Object SQLite schema is upgraded in place. Older `records` tables receive the nullable `project_id` column before the project index is created; older `sessions` tables receive the customer and supplier scope columns. The migration is additive and preserves existing records. It ignores only SQLite duplicate-column errors and propagates other migration failures.
+
 ## Demo and production status
 The current deployment remains a clearly marked demo environment (`DEMO_MODE=true`) until real access codes and production settings have been configured. Demo project/product/supplier data is fictional or unvalidated.
 
