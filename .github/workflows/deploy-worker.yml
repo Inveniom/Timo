@@ -39,6 +39,7 @@ jobs:
       - name: Smoke test deployed Thimo365 API and isolated demo database
         run: |
           set -euo pipefail
+          set -x
           API_BASE="https://timo-agent.martijn-d1c.workers.dev"
           ORIGIN="https://inveniom.github.io"
           curl -fsS --retry 5 --retry-delay 3 "$API_BASE/" > /tmp/thimo-health.json
