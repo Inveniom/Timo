@@ -10,7 +10,7 @@ The v2 frontend is implemented on a clean replacement entrypoint. The deployment
 4. Configure and test a production AI key/model. AI is advisory and must remain role- and project-scoped.
 5. Validate product master data, dimensions, tolerances, supplier records, prices, roles, project phases and decision mandates with Thimo.
 6. Complete IFC schema validation and test representative customer production IFC files, including large and complex geometry.
-7. Complete IDS rule execution against approved IDS files; test BCF topic import/export round trips and issue/object linking.
+7. Complete full IDS rule execution against approved IDS files; test BCF topic import/export round trips and issue/object linking. The current IDS parser supports an initial subset and must not be treated as full IDS certification.
 8. Pilot Delta Engine object matching, including missing/changed GlobalIds. Ambiguous matches must be resolved by a person.
 9. Validate Flex Engine rules with engineers, suppliers and planning.
 10. Validate supplier-specific production package mappings and formats. No machine-ready output is enabled until each integration is certified and accepted.
@@ -29,5 +29,5 @@ The branch must pass JavaScript syntax, Worker bundle, API/security, object regi
 - Demo mode is still enabled in the current Worker config.
 - No R2 document bucket is bound.
 - IFC/IDS preflight is structural only; complete schema/rule validation is not yet present.
-- The viewer has sample-model acceptance coverage; production-model compatibility and performance still require customer IFC files.
+- The viewer has sample-model acceptance coverage that verifies a positive mesh count; production-model compatibility and performance still require customer IFC files. The terrain plan is dimension-scaled from entered values but is not yet georeferenced to cadastral/GIS coordinates.
 - ERP, CAD/CAM, CDE and production-machine integrations are not connected.
