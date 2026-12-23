@@ -113,6 +113,9 @@ test("new Thimo365 shell exposes all three roles, agents and BIM workspace", asy
   await expect(page.locator("#deltaReport")).toContainText("wijzigingen met hoge prioriteit");
   await expect(page.locator("#supplierPassportForm")).toBeVisible();
   await expect(page.locator("#compilePackageBtn")).toBeVisible();
+  await expect(page.locator("#mainContent")).toContainText("Van pilot naar ketenregie");
+  await expect(page.locator("#mainContent")).toContainText("Zelfstandige producenten, één regielaag");
+  await expect(page.locator("#mainContent")).toContainText("≥70%");
   await page.locator("#roleSelect").selectOption("supplier");
   await expect(page.locator("#mainContent")).toContainText("Leveranciersomgeving");
   await page.locator(".nav [data-page=partners]").click();
