@@ -64,6 +64,7 @@ export class ThimoDatabase{
  put(collection,record){const projectId=record.projectId||(record.id&&record.id.startsWith("p-")?record.id:null);this.sql.exec("INSERT INTO records(collection,id,project_id,data,updated_at) VALUES(?,?,?,?,?) ON CONFLICT(collection,id) DO UPDATE SET project_id=excluded.project_id,data=excluded.data,updated_at=excluded.updated_at",collection,String(record.id),projectId,JSON.stringify(record),iso())}
  all(collection){return this.sql.exec("SELECT data FROM records WHERE collection=? ORDER BY id",collection).toArray().map(r=>JSON.parse(r.data))}
  allForProject(collection,projectId){if(!projectId)return [];return this.sql.exec("SELECT data FROM records WHERE collection=? AND (project_id=? OR (project_id IS NULL AND (json_extract(data,?)=? OR (collection='projects' AND id=?)))) ORDER BY id",collection,projectId,"$.projectId",projectId,projectId).toArray().map(r=>JSON.parse(r.data))}
+ allForProjects(collection,projectIds){const ids=[...new Set((projectIds||[]).filter(Boolean))],out=[];for(let i=0;i<ids.length;i+=40){const part=ids.slice(i,i+40),marks=part.map(()=>"?").join(",");const rows=this.sql.exec("SELECT data FROM records WHERE collection=? AND (project_id IN ("+marks+") OR (project_id IS NULL AND json_extract(data,?) IN ("+marks+"))) ORDER BY id",collection,...part,"$.projectId",...part).toArray();out.push(...rows.map(r=>JSON.parse(r.data)))}return out}
  allForSupplier(collection,supplierId){if(!supplierId)return [];return this.sql.exec("SELECT data FROM records WHERE collection=? AND json_extract(data,?)=? ORDER BY id",collection,"$.supplierId",supplierId).toArray().map(r=>JSON.parse(r.data))}
  session(req){const token=(req.headers.get("Authorization")||"").replace(/^Bearer\s+/i,"").trim();if(!token)return null;const row=this.sql.exec("SELECT role,project_id,customer_id,supplier_id,expires_at FROM sessions WHERE token=?",token).toArray()[0];if(!row||row.expires_at<Date.now()){if(row)this.sql.exec("DELETE FROM sessions WHERE token=?",token);return null}return{token,role:row.role,projectId:row.project_id,customerId:row.customer_id,supplierId:row.supplier_id}}
  async fetch(req){
@@ -90,7 +91,15 @@ export class ThimoDatabase{
      d.projects.push(...this.allForProject("projects",id));
      for(const c of scoped)d[c].push(...this.allForProject(c,id));
     }
-   }else for(const c of collections)d[c]=this.all(c);
+   }else{
+    d.projects=this.all("projects");
+    const globalCollections=new Set(["customers","products","suppliers","costs","masterInfo","flexRules"]);
+    const projectIds=d.projects.map(p=>p.id);
+    for(const c of collections){
+     if(c==="projects")continue;
+     d[c]=globalCollections.has(c)?this.all(c):this.allForProjects(c,projectIds);
+    }
+   }
    if(s.role==="client"){
     if(this.env.DEMO_MODE==="true")d.projectOptions=d.projects.map(p=>({id:p.id,name:p.name,customerId:p.customerId}));
     d.projects=d.projects.filter(p=>p.id===s.projectId).map(p=>{const safe={...p};delete safe.workflow;delete safe.internalNotes;delete safe.internalCalculation;delete safe.budget;delete safe.quotePrice;delete safe.contractPrice;delete safe.costPrice;delete safe.margin;return safe});d.customers=d.customers.filter(c=>c.id===(d.projects[0]?.customerId||s.customerId));
