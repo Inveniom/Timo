@@ -125,6 +125,7 @@ test("new Thimo365 shell exposes all three roles, agents and BIM workspace", asy
   await page.locator("#sPassportConfirm").check();
   await page.locator("#supplierProfile button[type=submit]").click();
   await expect(page.locator("#toast")).toContainText("leveranciersprofiel is bijgewerkt");
+  await expect(page.locator("#mainContent")).toContainText("Leverancier bevestigd");
   await page.locator(".nav [data-page=agents]").click();
   await expect(page.locator("#mainContent")).toContainText("Thimo Partnercoach");
   await page.locator("#roleSelect").selectOption("client");
