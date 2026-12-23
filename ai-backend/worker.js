@@ -1,3 +1,4 @@
+// Deployment trigger: publish the additive SQLite schema migration currently on main.
 const jsonHeaders={"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store"};
 const collections=["customers","projects","products","costs","questions","decisions","suppliers","tasks","documents","requirements","changes","supplierAgreements","controls","phaseChecks","phaseReleases","aiHandovers","bimModels","bimIssues","bimRequirements","bimChecks","masterInfo","deliveries","projectEvents","audit","objects","objectRevisions","deltaReports","agentConversations","flexRules","objectRelations"];
 const send=(body,status=200,headers={})=>new Response(JSON.stringify(body),{status,headers:{...jsonHeaders,...headers}});
