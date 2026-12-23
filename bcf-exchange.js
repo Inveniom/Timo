@@ -46,7 +46,8 @@ export async function exportBcfFile(issues){
    (issue.assignedTo?'<AssignedTo>'+escXml(issue.assignedTo)+'</AssignedTo>':'')+
    '<Description>'+escXml(issue.description||"")+'</Description></Topic>'+
    '<Viewpoints><ViewPoint Guid="'+escXml(viewGuid)+'">viewpoint.bcfv</ViewPoint></Viewpoints></Markup>';
-  const selection=issue.objectId?'<Selection><Component IfcGuid="'+escXml(issue.objectId)+'"/></Selection>':'<Selection/>';
+  const componentIds=Array.isArray(issue.objectIds)&&issue.objectIds.length?issue.objectIds:(issue.objectId?[issue.objectId]:[]);
+  const selection=componentIds.length?'<Selection>'+componentIds.map(guid=>'<Component IfcGuid="'+escXml(guid)+'"/>').join("")+'</Selection>':'<Selection/>';
   const viewpoint='<?xml version="1.0" encoding="UTF-8"?>'+
    '<VisualizationInfo Guid="'+escXml(viewGuid)+'"><Components>'+selection+'</Components>'+
    '<PerspectiveCamera><CameraViewPoint><X>0</X><Y>0</Y><Z>0</Z></CameraViewPoint>'+
