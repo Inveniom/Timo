@@ -405,14 +405,14 @@ function editTask(id){
 }
 function bindDragDrop(){
  let dragged=null;
- $(".t2-task-card").forEach(el=>{
+ Array.from(document.querySelectorAll(".t2-task-card")).forEach(el=>{
   el.addEventListener("dragstart",e=>{
    dragged=el.dataset.task||"";
    if(e.dataTransfer){e.dataTransfer.setData("text/plain",dragged);e.dataTransfer.effectAllowed="move"}
   });
   el.addEventListener("dragend",()=>{dragged=null});
  });
- $(".t2-lane").forEach(l=>{
+ Array.from(document.querySelectorAll(".t2-lane")).forEach(l=>{
   l.addEventListener("dragover",e=>{e.preventDefault();if(e.dataTransfer)e.dataTransfer.dropEffect="move"});
   l.addEventListener("drop",async e=>{
    e.preventDefault();
