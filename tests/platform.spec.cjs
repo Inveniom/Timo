@@ -62,6 +62,14 @@ test("Thimo365 v2 uses the real Worker for all three portals and renders IFC mes
   await page.locator('[data-page="objects"]').click();
   await expect(page.locator("#t2-content")).toContainText("Objectdatabase");
   await expect(page.locator(".t2-object-row").first()).toBeVisible();
+  await page.locator('[data-page="relationships"]').click();
+  await expect(page.locator("#t2-content")).toContainText("Ketenrelaties");
+  await page.locator('#t2-relationship-form select[name="sourceObjectId"]').selectOption({index:0});
+  await page.locator('#t2-relationship-form select[name="targetObjectId"]').selectOption({index:1});
+  await page.locator('#t2-relationship-form select[name="supplierId"]').selectOption("s-1");
+  await page.locator('#t2-relationship-form input[name="impactScope"]').fill("Maakbaarheid en capaciteit");
+  await page.locator('#t2-relationship-form button[type=submit]').click();
+  await expect(page.locator("#t2-content")).toContainText("Demo leverancier constructie");
 
   // Supplier: only its own assignments and its own technical passport.
   await page.locator('[data-action="logout"]').click();
