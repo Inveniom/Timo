@@ -42,25 +42,26 @@ export class ThimoDatabase{
   this.seed()
  }
  seed(){
-  const n=this.sql.exec("SELECT COUNT(*) AS n FROM records").toArray()[0]?.n||0,data=demoRecords(),stamp=iso();
-  if(n){
-   const has=this.sql.exec("SELECT COUNT(*) AS n FROM records WHERE collection='masterInfo'").toArray()[0]?.n||0;
-   if(!has)for(const record of(data.masterInfo||[]))this.put("masterInfo",record);
-   if(this.env.DEMO_MODE==="true"){
-    for(const collection of ["suppliers","tasks"]){
-     const existing=new Set(this.all(collection).map(x=>String(x.id)));
-     for(const record of(data[collection]||[]))if(!existing.has(String(record.id)))this.put(collection,record);
+  // Run demo-data reconciliation only once per Durable Object database.
+  // The marker avoids rescanning whole collections on every cold start.
+  this.sql.exec("CREATE TABLE IF NOT EXISTS app_meta(key TEXT PRIMARY KEY,value TEXT NOT NULL)");
+  if(this.sql.exec("SELECT value FROM app_meta WHERE key='seed_v2'").toArray().length)return;
+  const data=demoRecords(),stamp=iso();
+  const n=this.sql.exec("SELECT 1 AS present FROM records LIMIT 1").toArray().length;
+  if(!n){
+   for(const collection of collections){
+    const records=data[collection]||[];
+    for(let i=0;i<records.length;i+=5){
+     const batch=records.slice(i,i+5),values=batch.map(()=>"(?,?,?,?,?)").join(","),args=batch.flatMap(record=>[collection,String(record.id),record.projectId||(record.id&&record.id.startsWith("p-")?record.id:null),JSON.stringify(record),stamp]);
+     this.sql.exec("INSERT INTO records(collection,id,project_id,data,updated_at) VALUES "+values+" ON CONFLICT(collection,id) DO NOTHING",...args);
     }
    }
-   return;
+  }else{
+   const existing=new Set(this.sql.exec("SELECT collection,id FROM records WHERE collection IN ('masterInfo','suppliers','tasks')").toArray().map(r=>r.collection+"|"+r.id));
+   for(const record of(data.masterInfo||[]))if(!existing.has("masterInfo|"+record.id))this.put("masterInfo",record);
+   if(this.env.DEMO_MODE==="true")for(const collection of ["suppliers","tasks"])for(const record of(data[collection]||[]))if(!existing.has(collection+"|"+record.id))this.put(collection,record);
   }
-  for(const collection of collections){
-   const records=data[collection]||[];
-   for(let i=0;i<records.length;i+=5){
-    const batch=records.slice(i,i+5),values=batch.map(()=>"(?,?,?,?,?)").join(","),args=batch.flatMap(record=>[collection,String(record.id),record.projectId||(record.id&&record.id.startsWith("p-")?record.id:null),JSON.stringify(record),stamp]);
-    this.sql.exec("INSERT INTO records(collection,id,project_id,data,updated_at) VALUES "+values+" ON CONFLICT(collection,id) DO NOTHING",...args);
-   }
-  }
+  this.sql.exec("INSERT OR REPLACE INTO app_meta(key,value) VALUES('seed_v2','done')");
  }
  put(collection,record){const projectId=record.projectId||(record.id&&record.id.startsWith("p-")?record.id:null);this.sql.exec("INSERT INTO records(collection,id,project_id,data,updated_at) VALUES(?,?,?,?,?) ON CONFLICT(collection,id) DO UPDATE SET project_id=excluded.project_id,data=excluded.data,updated_at=excluded.updated_at",collection,String(record.id),projectId,JSON.stringify(record),iso())}
  all(collection){return this.sql.exec("SELECT data FROM records WHERE collection=? ORDER BY id",collection).toArray().map(r=>JSON.parse(r.data))}
