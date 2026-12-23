@@ -39,6 +39,8 @@ async function request(path,method="GET",body){
 }
 async function refresh(){const r=await request("/api/state");S.data=r.data;if(S.role==="staff"){const profile=(S.data.bimRequirements||[]).filter(x=>x.projectId===S.projectId&&x.profile).slice(-1)[0];if(profile)S.idsProfile=profile.profile;const check=(S.data.bimChecks||[]).filter(x=>x.projectId===S.projectId).slice(-1)[0];if(check)S.idsReport=check;}return S.data}
 async function save(collection,record){await request("/api/record","POST",{collection,record});return record}
+function agentIdentity(){return S.role==="staff"?S.agent:S.role==="supplier"?"supplier":"design"}
+function restoreAgentConversation(){const id=agentIdentity(),item=(S.data?.agentConversations||[]).find(x=>x.projectId===S.projectId&&x.agentRole===S.role&&x.agentId===id&&(S.role!=="supplier"||x.supplierId===S.supplierId));S.chat=item?.messages||[]}
 function currentProject(){return (S.data?.projects||[]).find(p=>p.id===S.projectId)||S.data?.projects?.[0]||null}
 function currentSupplier(){return (S.data?.suppliers||[]).find(p=>p.id===S.supplierId)||S.data?.suppliers?.[0]||null}
 function projectTasks(){return (S.data?.tasks||[]).filter(t=>t.projectId===S.projectId)}
@@ -364,7 +366,7 @@ async function sendAgent(form){
   const history=S.chat.slice(0,-1).slice(-10);const r=await request("/api/chat","POST",{mode:S.role==="client"?"client":S.role==="supplier"?"supplier":"staff",agentId:S.role==="staff"?S.agent:S.role==="supplier"?"supplier":"design",projectId:S.projectId,supplierId:S.supplierId,messages:[...history,{role:"user",content:prompt+"\n\n"+text}]});
   const answer=r.answer||"Ik kon geen antwoord opstellen.";S.chat.push({role:"assistant",content:answer});
   if(r.question){const q={id:uid("question"),projectId:S.projectId,title:r.question.title,body:r.question.body,source:S.role,status:"Open",visibility:S.role==="client"?"customer":S.role==="supplier"?"supplier":"internal",blocking:!!r.question.blocking,createdAt:new Date().toISOString()};await save("questions",q)}
-  const convo={id:"conversation-"+S.role+"-"+S.projectId+"-"+(S.supplierId||"none"),projectId:S.projectId,agentRole:S.role,agentId:S.role==="staff"?S.agent:S.role==="supplier"?"supplier":"design",supplierId:S.supplierId||undefined,messages:S.chat.slice(-20),updatedAt:new Date().toISOString()};
+  const convo={id:"conversation-"+S.role+"-"+S.projectId+"-"+(S.supplierId||"none")+"-"+agentIdentity(),projectId:S.projectId,agentRole:S.role,agentId:agentIdentity(),supplierId:S.supplierId||undefined,messages:S.chat.slice(-20),updatedAt:new Date().toISOString()};
   await save("agentConversations",convo);await refresh();renderContent();
  }catch(e){S.chat.push({role:"assistant",content:"De AI-service is op dit moment niet beschikbaar: "+e.message});renderContent();toast(e.message,"error")}
 }
@@ -440,7 +442,7 @@ document.addEventListener("click",async e=>{
  const b=e.target.closest("[data-action],[data-page],[data-agent],[data-project],[data-edit-task],[data-object],[data-supplier]");if(!b)return;
  try{
   if(b.dataset.page){S.page=b.dataset.page;if(S.page==="agent"||S.page==="agents")S.chat=[];renderContent()}
-  else if(b.dataset.agent){S.agent=b.dataset.agent;S.page="agent";renderContent()}
+  else if(b.dataset.agent){S.agent=b.dataset.agent;S.page="agent";S.chat=[];await refresh();restoreAgentConversation();renderContent()}
   else if(b.dataset.project){S.projectId=b.dataset.project;await refresh();S.page="cockpit";render()}
   else if(b.dataset.editTask)editTask(b.dataset.editTask);
   else if(b.dataset.supplier){S.supplierId=b.dataset.supplier;S.page="passport";renderContent()}
