@@ -405,9 +405,9 @@ function editTask(id){
 }
 function bindDragDrop(){
  let dragged=null;
- Array.from(document.querySelectorAll(".t2-task-card")).forEach(el=>{
+ Array.from(document.querySelectorAll(".t2-task-drag-handle")).forEach(el=>{
   el.addEventListener("dragstart",e=>{
-   dragged=el.dataset.task||"";console.log("THIMO_DRAGSTART",dragged,el.innerText.slice(0,80));
+   dragged=el.dataset.task||"";
    if(e.dataTransfer){e.dataTransfer.setData("text/plain",dragged);e.dataTransfer.effectAllowed="move"}
   });
   el.addEventListener("dragend",()=>{dragged=null});
@@ -417,7 +417,7 @@ function bindDragDrop(){
   l.addEventListener("drop",async e=>{
    e.preventDefault();
    const taskId=(dragged||e.dataTransfer?.getData("text/plain")||"").trim();
-   const targetStatus=l.dataset.lane||"";console.log("THIMO_DROP",JSON.stringify({dragged,transfer:e.dataTransfer?.getData("text/plain"),targetStatus}));
+   const targetStatus=l.dataset.lane||"";
    if(!taskId||!targetStatus)return;
    const t=(S.data.tasks||[]).find(x=>x.id===taskId);
    if(!t){toast("De versleepte taak is niet meer beschikbaar. Ververs de planning.","error");dragged=null;return}
