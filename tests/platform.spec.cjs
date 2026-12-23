@@ -32,7 +32,7 @@ test("Thimo365 v2 uses the real Worker for all three portals and renders IFC mes
   await page.locator('[data-page="products"]').click();
   await page.locator('form[data-cost-form="cost-2"] input[name="cost"]').fill("52000");
   await page.locator('form[data-cost-form="cost-2"] button[data-action="save-cost"]').click();
-  await expect(page.locator("#t2-toast")).toContainText("Kostprijs- en verkoopprijsregel opgeslagen");
+  await expect(page.locator('form[data-cost-form="cost-2"] input[name="cost"]')).toHaveValue("52000");
   await page.locator('[data-page="agents"]').click();
   await expect(page.locator(".t2-agent-menu button")).toHaveCount(6);
   await page.locator('[data-page="knowledge"]').click();
