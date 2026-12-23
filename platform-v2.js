@@ -404,34 +404,38 @@ function editTask(id){
  save("tasks",{...t,title,status,due,updatedAt:new Date().toISOString()}).then(async()=>{await refresh();renderContent();toast("Taak bijgewerkt.")}).catch(e=>toast(e.message,"error"));
 }
 function bindDragDrop(){
- let dragged=null;
- Array.from(document.querySelectorAll(".t2-task-drag-handle")).forEach(el=>{
-  el.addEventListener("dragstart",e=>{
-   dragged=el.dataset.task||"";
-   if(e.dataTransfer){e.dataTransfer.setData("text/plain",dragged);e.dataTransfer.effectAllowed="move"}
-  });
-  el.addEventListener("dragend",()=>{dragged=null});
+ if(bindDragDrop.bound)return;
+ bindDragDrop.bound=true;
+ let dragged=null,startX=0,startY=0,moved=false;
+ document.addEventListener("pointerdown",e=>{
+  const handle=e.target.closest?.(".t2-task-drag-handle");
+  if(!handle)return;
+  dragged=handle.dataset.task||"";
+  startX=e.clientX;startY=e.clientY;moved=false;
  });
- Array.from(document.querySelectorAll(".t2-lane")).forEach(l=>{
-  l.addEventListener("dragover",e=>{e.preventDefault();if(e.dataTransfer)e.dataTransfer.dropEffect="move"});
-  l.addEventListener("drop",async e=>{
-   e.preventDefault();
-   const taskId=(dragged||e.dataTransfer?.getData("text/plain")||"").trim();
-   const targetStatus=l.dataset.lane||"";
-   if(!taskId||!targetStatus)return;
-   const t=(S.data.tasks||[]).find(x=>x.id===taskId);
-   if(!t){toast("De versleepte taak is niet meer beschikbaar. Ververs de planning.","error");dragged=null;return}
-   try{
-    await save("tasks",{...t,status:targetStatus,updatedAt:new Date().toISOString()});
-    await refresh();
-    const saved=(S.data.tasks||[]).find(x=>x.id===taskId);
-    if(!saved||saved.status!==targetStatus)throw new Error("De statuswijziging is niet teruggelezen uit de centrale database. De planning is niet bevestigd.");
-    renderContent();
-    toast("Planning bijgewerkt.","success");
-   }catch(err){toast(err.message,"error")}
-   dragged=null;
-  });
+ document.addEventListener("pointermove",e=>{
+  if(dragged&&Math.hypot(e.clientX-startX,e.clientY-startY)>6)moved=true;
  });
+ document.addEventListener("pointerup",async e=>{
+  if(!dragged)return;
+  const taskId=dragged;dragged=null;
+  if(!moved)return;
+  const target=document.elementFromPoint(e.clientX,e.clientY)?.closest?.(".t2-lane");
+  const targetStatus=target?.dataset.lane||"";
+  if(!targetStatus)return;
+  const t=(S.data.tasks||[]).find(x=>x.id===taskId);
+  if(!t){toast("De versleepte taak is niet meer beschikbaar. Ververs de planning.","error");return}
+  if(t.status===targetStatus)return;
+  try{
+   await save("tasks",{...t,status:targetStatus,updatedAt:new Date().toISOString()});
+   await refresh();
+   const saved=(S.data.tasks||[]).find(x=>x.id===taskId);
+   if(!saved||saved.status!==targetStatus)throw new Error("De statuswijziging is niet teruggelezen uit de centrale database. De planning is niet bevestigd.");
+   renderContent();
+   toast("Planning bijgewerkt.","success");
+  }catch(err){toast(err.message,"error")}
+ });
+ document.addEventListener("pointercancel",()=>{dragged=null;moved=false});
 }
 document.addEventListener("change",e=>{
  if(e.target.name==="role"){const form=$("#t2-login-form");if(form){const role=e.target.value;$("#t2-access-fields").innerHTML=loginAccessFields(role,S.health?.demo,S.options.projects,S.options.suppliers);}}
