@@ -21,16 +21,22 @@ export class ThimoDatabase{
  constructor(ctx,env){
   this.ctx=ctx;this.env=env;this.sql=ctx.storage.sql;
   this.sql.exec("CREATE TABLE IF NOT EXISTS records(collection TEXT NOT NULL,id TEXT NOT NULL,data TEXT NOT NULL,updated_at TEXT NOT NULL,PRIMARY KEY(collection,id))");
-  const ensureColumns=(table,definitions)=>{
-   const present=new Set(this.sql.exec("PRAGMA table_info("+table+")").toArray().map(column=>column.name));
-   for(const [name,definition] of Object.entries(definitions))if(!present.has(name))this.sql.exec("ALTER TABLE "+table+" ADD COLUMN "+name+" "+definition);
+  const ensureColumn=(table,name,definition)=>{
+   try{this.sql.exec("ALTER TABLE "+table+" ADD COLUMN "+name+" "+definition)}
+   catch(error){
+    // SQLite reports this exact condition when the column already exists.
+    // Re-throw every other error so schema failures cannot be silently hidden.
+    if(!String(error?.message||error).toLowerCase().includes("duplicate column name"))throw error;
+   }
   };
-  // Upgrade databases created by earlier Thimo365 builds in place. Never replace
-  // the central database merely because its records table predates project indexing.
-  ensureColumns("records",{project_id:"TEXT"});
+  // Upgrade older Durable Object databases in place without PRAGMA introspection.
+  // Existing central project records are retained.
+  ensureColumn("records","project_id","TEXT");
   this.sql.exec("CREATE INDEX IF NOT EXISTS records_collection_project ON records(collection,project_id)");
   this.sql.exec("CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY,role TEXT NOT NULL,project_id TEXT,customer_id TEXT,supplier_id TEXT,expires_at INTEGER NOT NULL)");
-  ensureColumns("sessions",{project_id:"TEXT",customer_id:"TEXT",supplier_id:"TEXT"});
+  ensureColumn("sessions","project_id","TEXT");
+  ensureColumn("sessions","customer_id","TEXT");
+  ensureColumn("sessions","supplier_id","TEXT");
   this.sql.exec("CREATE TABLE IF NOT EXISTS audit_events(id TEXT PRIMARY KEY,role TEXT NOT NULL,action TEXT NOT NULL,collection TEXT NOT NULL,record_id TEXT NOT NULL,created_at TEXT NOT NULL)");
   this.seed()
  }
