@@ -371,5 +371,5 @@ document.addEventListener("change",e=>{
 });
 window.addEventListener("dragend",()=>{});
 const originalRenderContent=renderContent;
-renderContent=function(){originalRenderContent();if(S.page==="planning")bindDragDrop()};
+renderContent=function(){if(S.page!=="delta"&&S.viewer){S.viewer.dispose();S.viewer=null}originalRenderContent();if(S.page==="planning")bindDragDrop()};
 boot();
