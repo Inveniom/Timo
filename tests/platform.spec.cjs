@@ -4,6 +4,8 @@ test("Thimo365 v2 uses the real Worker for all three portals and renders IFC mes
   test.setTimeout(300000);
   page.on("pageerror", e => console.log("PAGEERROR", e.stack || e.message));
   page.on("dialog", d => d.accept());
+  let demoDatabaseHeaderSeen=false;
+  page.on("request", req => { if(req.url().endsWith("/api/auth")&&req.headers()["x-thimo-database"]==="demo")demoDatabaseHeaderSeen=true; });
   await page.route("https://fonts.googleapis.com/**", route => route.abort());
   await page.route("https://fonts.gstatic.com/**", route => route.abort());
   const api="http://127.0.0.1:8787";
@@ -15,6 +17,7 @@ test("Thimo365 v2 uses the real Worker for all three portals and renders IFC mes
   await page.locator('#t2-login-form select[name="role"]').selectOption("staff");
   await page.locator("#t2-login-form button[type=submit]").click();
   await expect(page.locator(".t2-sidebar")).toContainText("Thimo Team");
+  expect(demoDatabaseHeaderSeen).toBeTruthy();
   await expect(page.locator("#t2-content")).toContainText("Alle projecten");
   await page.locator("#t2-project-select").selectOption("p-parkzicht");
   await page.locator('[data-page="planning"]').click();
