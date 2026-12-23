@@ -34,6 +34,9 @@ export class ThimoDatabase{
   // Existing central project records are retained.
   ensureColumn("records","project_id","TEXT");
   this.sql.exec("CREATE INDEX IF NOT EXISTS records_collection_project ON records(collection,project_id)");
+  // Index legacy JSON project/supplier keys so compatibility lookups do not scan every record.
+  this.sql.exec("CREATE INDEX IF NOT EXISTS records_collection_json_project ON records(collection,json_extract(data,'$.projectId'))");
+  this.sql.exec("CREATE INDEX IF NOT EXISTS records_collection_json_supplier ON records(collection,json_extract(data,'$.supplierId'))");
   this.sql.exec("CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY,role TEXT NOT NULL,project_id TEXT,customer_id TEXT,supplier_id TEXT,expires_at INTEGER NOT NULL)");
   ensureColumn("sessions","project_id","TEXT");
   ensureColumn("sessions","customer_id","TEXT");
