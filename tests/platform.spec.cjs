@@ -3,6 +3,7 @@ const { test, expect } = require("@playwright/test");
 test("Thimo365 v2 uses the real Worker for all three portals and renders IFC meshes", async ({ page }) => {
   test.setTimeout(300000);
   page.on("pageerror", e => console.log("PAGEERROR", e.stack || e.message));
+  page.on("console", msg => console.log("BROWSER_CONSOLE",msg.type(),msg.text()));
   page.on("response", async r => { if(r.url().includes("/api/")&&r.status()>=400)console.log("API_RESPONSE_ERROR",r.status(),r.url(),(await r.text()).slice(0,1200)); });
   page.on("dialog", d => d.accept());
   let demoDatabaseHeaderSeen=false;
