@@ -136,7 +136,7 @@ export default{async fetch(request,env){
  if(path==="/api/auth"&&request.method==="POST"){
   const b=await parse(request);if(!b||!["client","staff","supplier"].includes(b.role))return send({error:"Ongeldige rol"},400,cors);
   if(env.DEMO_MODE!=="true"){const code=safeText(b.accessCode,200);let expected="";if(b.role==="staff")expected=env.STAFF_ACCESS_CODE||"";else if(b.role==="client"){let map={};try{map=JSON.parse(env.CLIENT_ACCESS_CODES_JSON||"{}")}catch{}expected=map[b.projectId]||""}else{let map={};try{map=JSON.parse(env.SUPPLIER_ACCESS_CODES_JSON||"{}")}catch{}expected=map[b.supplierId]||""}if(!expected||code!==expected)return send({error:"Toegangscode ongeldig"},401,cors)}
-  const stub=databaseStub(env,request),res=await stub.fetch("https://db.internal/session",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b)});return new Response(await res.text(),{status:res.status,headers:{...cors,...jsonHeaders}});
+  try{const stub=databaseStub(env,request),res=await stub.fetch("https://db.internal/session",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b)});return new Response(await res.text(),{status:res.status,headers:{...cors,...jsonHeaders}})}catch(error){console.error("Thimo365 database authentication failed",error?.stack||error);return send({error:"Database authentication failed",detail:env.DEMO_MODE==="true"?String(error?.message||error):undefined},500,cors)}
  }
  if(path==="/api/documents"&&["GET","POST"].includes(request.method)){
   if(!env.DOCUMENTS)return send({error:"Documentopslag niet geconfigureerd: koppel de R2-bucket DOCUMENTS."},503,cors);
