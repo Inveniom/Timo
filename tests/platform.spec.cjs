@@ -49,7 +49,7 @@ test("Thimo365 v2 uses the real Worker for all three portals and renders IFC mes
   await page.locator("#t2-ifc-file").setInputFiles({name:"acceptance.ifc",mimeType:"application/octet-stream",buffer:Buffer.from(source)});
   await expect(page.locator("#t2-ifc-status")).toContainText("revisievergelijking gereed",{timeout:180000});
   await expect(page.locator("#t2-ifc-viewer canvas")).toBeVisible({timeout:180000});
-  await expect(page.locator(".ifc-viewer-loading")).toContainText("geometrische onderdelen",{timeout:180000});
+  await expect(page.locator(".ifc-viewer-loading")).toHaveText(/[1-9][0-9]* geometrische onderdelen/,{timeout:180000});
   await expect(page.locator("#t2-delta-report")).toContainText("menselijke beoordeling vereist");
   const idsXml='<?xml version="1.0" encoding="UTF-8"?><ids xmlns="http://standards.buildingsmart.org/IDS"><info><title>Acceptance IDS</title></info><specifications><specification name="Wall name"><applicability><entity><name><simpleValue>IFCWALL</simpleValue></name></entity></applicability><requirements><attribute><name><simpleValue>Name</simpleValue></name><value><simpleValue>Test wall</simpleValue></value></attribute></requirements></specification></specifications></ids>';
   await page.locator("#t2-ids-file").setInputFiles({name:"acceptance.ids",mimeType:"application/xml",buffer:Buffer.from(idsXml)});
