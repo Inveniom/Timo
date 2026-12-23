@@ -323,7 +323,7 @@ async function compareIfc(file){
 }
 async function mountViewer(){
  const node=$("#t2-ifc-viewer");if(!node||!S.ifcFile)return;
- try{if(S.viewer)S.viewer.dispose();S.viewer=await renderIfcViewer(node,S.ifcFile,info=>{S.selectedObject=info;const el=$("#t2-object-detail");if(el)el.textContent=info.name+" · "+info.ifcType+" · "+info.globalId;},msg=>{const el=$("#t2-ifc-status");if(el)el.textContent=msg})}catch(e){node.innerHTML='<div class="t2-warning">3D-weergave kon niet worden opgebouwd: '+esc(e.message)+'. De IFC-data-import en objectlijst zijn afzonderlijk beschikbaar.</div>'}
+ try{if(S.viewer)S.viewer.dispose();S.viewer=await renderIfcViewer(node,S.ifcFile,info=>{S.selectedObject=info;const el=$("#t2-object-detail");if(el)el.textContent=info.name+" · "+info.ifcType+" · "+info.globalId;},msg=>{const el=$("#t2-ifc-status");if(el)el.textContent="IFC-data ingelezen · revisievergelijking gereed · "+msg})}catch(e){node.innerHTML='<div class="t2-warning">3D-weergave kon niet worden opgebouwd: '+esc(e.message)+'. De IFC-data-import en objectlijst zijn afzonderlijk beschikbaar.</div>'}
 }
 async function acceptDelta(id){
  const report=(S.data.deltaReports||[]).find(x=>x.id===id)||S.delta;if(!report)throw new Error("Geen revisierapport geselecteerd.");
