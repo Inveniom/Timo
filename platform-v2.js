@@ -385,14 +385,14 @@ async function validateIds(){
 async function loadBcfFile(file){
  if(!file)return;
  try{const imported=await importBcfFile(file),objects=(S.data.objects||[]).filter(x=>x.projectId===S.projectId);
-  for(const issue of imported){const guid=issue.objectId||"",linked=objects.find(o=>o.globalId===guid);await save("bimIssues",{...issue,projectId:S.projectId,ifcGlobalId:guid,objectId:linked?.objectId||"",thimoId:linked?.objectId||"",objectRefMissing:!!guid&&!linked,createdAt:new Date().toISOString()})}
+  for(const issue of imported){const globalIds=Array.isArray(issue.objectIds)?issue.objectIds:(issue.objectId?[issue.objectId]:[]),linked=globalIds.map(guid=>objects.find(o=>o.globalId===guid)).filter(Boolean);await save("bimIssues",{...issue,projectId:S.projectId,ifcGlobalId:globalIds[0]||"",ifcGlobalIds:globalIds,objectId:linked[0]?.objectId||"",objectIds:linked.map(o=>o.objectId),thimoId:linked[0]?.objectId||"",objectRefMissing:globalIds.length>0&&linked.length!==globalIds.length,createdAt:new Date().toISOString()})}
   await refresh();renderContent();toast(imported.length+" BCF-issues geïmporteerd. Controleer objectkoppelingen en eigenaarschap.","success");
  }catch(e){toast("BCF-import mislukt: "+e.message,"error")}
 }
 async function exportBcf(){
  const issues=(S.data.bimIssues||[]).filter(x=>x.projectId===S.projectId);
  if(!issues.length)throw new Error("Er zijn nog geen BCF-issues voor dit project.");
- const blob=await exportBcfFile(issues.map(x=>({...x,objectId:x.ifcGlobalId||""}))),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="thimo365-"+S.projectId+"-issues.bcf";a.click();URL.revokeObjectURL(url);toast("BCF 2.1-export aangemaakt.","success");
+ const blob=await exportBcfFile(issues.map(x=>({...x,objectId:x.ifcGlobalId||"",objectIds:x.ifcGlobalIds|| (x.ifcGlobalId?[x.ifcGlobalId]:[])}))),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="thimo365-"+S.projectId+"-issues.bcf";a.click();URL.revokeObjectURL(url);toast("BCF 2.1-export aangemaakt.","success");
 }
 function wireObjectSearch(){const i=$("#t2-object-search");if(i)i.oninput=()=>{const q=i.value.toLowerCase();$$(".t2-object-row").forEach(x=>x.hidden=!x.textContent.toLowerCase().includes(q))}}
 function editTask(id){
