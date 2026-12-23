@@ -346,7 +346,7 @@ document.addEventListener("submit",async e=>{
 document.addEventListener("click",async e=>{
  const b=e.target.closest("[data-action],[data-page],[data-agent],[data-project],[data-edit-task],[data-object],[data-supplier]");if(!b)return;
  try{
-  if(b.dataset.page){S.page=b.dataset.page;if(S.page==="agent"||S.page==="agents")S.chat=[];renderContent();if(S.page==="planning")bindDragDrop()}
+  if(b.dataset.page){S.page=b.dataset.page;if(S.page==="agent"||S.page==="agents")S.chat=[];renderContent()}
   else if(b.dataset.agent){S.agent=b.dataset.agent;S.page="agent";renderContent()}
   else if(b.dataset.project){S.projectId=b.dataset.project;await refresh();S.page="cockpit";renderContent()}
   else if(b.dataset.editTask)editTask(b.dataset.editTask);
