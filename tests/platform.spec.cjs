@@ -63,6 +63,31 @@ test("Thimo365 v2 uses the real Worker for all three portals and renders IFC mes
   await page.locator('[data-action="validate-ids"]').click();
   await expect(page.locator("#t2-content")).toContainText("IDS-regels");
 
+  // BCF 2.1 round-trip: preserve a topic linked to multiple IFC components.
+  const bcfBase64=await page.evaluate(async()=>{
+    const mod=await import("https://esm.sh/jszip@3.10.1"),JSZip=mod.default||mod,zip=new JSZip();
+    const topic="12345678-1234-4234-8234-123456789abc",view="22345678-1234-4234-8234-123456789abc";
+    const g1="0123456789ABCDEFGHIJKL",g2="1123456789ABCDEFGHIJKL";
+    zip.file("bcf.version",'<?xml version="1.0"?><Version VersionId="2.1"/>');
+    zip.file("project.bcfp",'<?xml version="1.0"?><ProjectExtension/>');
+    zip.file(topic+"/markup.bcf",'<?xml version="1.0"?><Markup><Header/><Topic Guid="'+topic+'" TopicType="Issue" TopicStatus="Open"><Title>BCF multi-object acceptance</Title><Description>Round-trip test</Description></Topic><Viewpoints><ViewPoint Guid="'+view+'">viewpoint.bcfv</ViewPoint></Viewpoints></Markup>');
+    zip.file(topic+"/viewpoint.bcfv",'<?xml version="1.0"?><VisualizationInfo Guid="'+view+'"><Components><Selection><Component IfcGuid="'+g1+'"/><Component IfcGuid="'+g2+'"/></Selection></Components></VisualizationInfo>');
+    return zip.generateAsync({type:"base64"});
+  });
+  await page.locator("#t2-bcf-file").setInputFiles({name:"acceptance.bcf",mimeType:"application/zip",buffer:Buffer.from(bcfBase64,"base64")});
+  await expect(page.locator("#t2-content")).toContainText("BCF multi-object acceptance");
+  const [bcfDownload]=await Promise.all([page.waitForEvent("download"),page.locator('[data-action="export-bcf"]').click()]);
+  const bcfStream=await bcfDownload.createReadStream(),bcfChunks=[];
+  for await (const chunk of bcfStream) bcfChunks.push(chunk);
+  const exportedBcf=Buffer.concat(bcfChunks).toString("base64");
+  const exportedMarkup=await page.evaluate(async base64=>{
+    const mod=await import("https://esm.sh/jszip@3.10.1"),JSZip=mod.default||mod,zip=await JSZip.loadAsync(base64,{base64:true});
+    const path=Object.keys(zip.files).find(p=>/\\/markup\\.bcf$/i.test(p));
+    return path?zip.file(path).async("text"):"";
+  },exportedBcf);
+  expect(exportedMarkup).toContain('IfcGuid="0123456789ABCDEFGHIJKL"');
+  expect(exportedMarkup).toContain('IfcGuid="1123456789ABCDEFGHIJKL"');
+
   await page.locator('[data-action="accept-delta"]').click();
   await expect(page.locator("#t2-delta-report")).toContainText("Geaccepteerd als modelstand");
   await page.locator('[data-page="objects"]').click();
