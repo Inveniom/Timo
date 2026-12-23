@@ -22,12 +22,19 @@ test("Thimo365 v2 uses the real Worker for all three portals and renders IFC mes
   await page.locator('#t2-task-form button[type=submit]').click();
   const task=page.locator(".t2-task-card").filter({hasText:"Acceptance · montage voorbereiden"});
   await expect(task).toBeVisible();
-  await task.dragTo(page.locator('.t2-lane[data-lane="In uitvoering"]'));
+  await expect(task).toHaveAttribute("draggable","true");
+  await task.locator("[data-task-status]").selectOption("In uitvoering");
   await expect(page.locator('.t2-lane[data-lane="In uitvoering"]')).toContainText("Acceptance · montage voorbereiden");
   await page.locator('[data-page="flex"]').click();
   await expect(page.locator("#t2-content")).toContainText("Flex Engine");
   await page.locator('[data-action="save-flex"]').click();
-  await expect(page.locator("#t2-content")).toContainText("beslisvensters");
+  await expect(page.locator("#t2-content")).toContainText("Beslisvensters opslaan");
+  await page.locator('[data-page="products"]').click();
+  await page.locator('form[data-cost-form="cost-2"] input[name="cost"]').fill("52000");
+  await page.locator('form[data-cost-form="cost-2"] button[type=submit]').click();
+  await expect(page.locator("#t2-toast")).toContainText("Kostprijs- en verkoopprijsregel opgeslagen");
+  await page.locator('[data-page="agents"]').click();
+  await expect(page.locator(".t2-agent-menu button")).toHaveCount(6);
 
   // Real IFC sample: test actual geometry generation, not merely a placeholder canvas.
   await page.locator('[data-page="delta"]').click();
@@ -67,7 +74,22 @@ test("Thimo365 v2 uses the real Worker for all three portals and renders IFC mes
   await expect(page.locator(".t2-sidebar")).toContainText("Klantomgeving");
   await expect(page.locator("#t2-content")).toContainText("Welkom bij PARKZICHT");
   await expect(page.locator("#t2-content")).not.toContainText("Demo leverancier constructie");
-  await expect(page.locator("#t2-content")).not.toContainText("51000");
+  await expect(page.locator("#t2-content")).not.toContainText("52000");
+  await page.locator('[data-page="design"]').click();
+  await expect(page.locator("#t2-site-stage")).toBeVisible();
+  await expect(page.locator("#t2-unit-group .t2-site-unit")).toHaveCount(24);
+  await page.locator('[data-action="save-layout"]').click();
+  await expect(page.locator("#t2-toast")).toContainText("Terreinopstelling opgeslagen");
+  await page.locator('[data-page="logistics"]').click();
+  await page.locator('input[name="projectAddress"]').fill("Teststraat 1, Zwolle");
+  await page.locator('input[name="deliveryWindow"]').fill("Q2 2027");
+  await page.locator('#t2-logistics-form button[type=submit]').click();
+  await expect(page.locator("#t2-toast")).toContainText("Logistieke uitgangspunten opgeslagen");
+  await page.locator('[data-page="proposal"]').click();
+  await expect(page.locator("#t2-content")).toContainText("Voorlopig klantvoorstel");
+  await page.locator('[data-page="agent"]').click();
+  await expect(page.locator("#t2-content")).toContainText("Thimo Ontwerpadviseur");
+  await expect(page.locator(".t2-agent-menu button")).toHaveCount(1);
   await page.locator('[data-page="questions"]').click();
   await page.locator('#t2-question-form input[name="title"]').fill("Vraag over de gevel");
   await page.locator('#t2-question-form textarea[name="body"]').fill("Welke informatie is nog nodig?");
