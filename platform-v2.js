@@ -427,6 +427,7 @@ function bindDragDrop(){
     const saved=(S.data.tasks||[]).find(x=>x.id===taskId);
     if(!saved||saved.status!==targetStatus)throw new Error("De statuswijziging is niet teruggelezen uit de centrale database. De planning is niet bevestigd.");
     renderContent();
+    console.log("THIMO_PLAN_DROP_DEBUG",JSON.stringify({page:S.page,projectId:S.projectId,taskId,status:saved?.status,taskCount:(S.data.tasks||[]).length,laneText:document.querySelector('.t2-lane[data-lane="'+targetStatus+'"]')?.innerText||"missing"}));
     toast("Planning bijgewerkt.","success");
    }catch(err){toast(err.message,"error")}
    dragged=null;
