@@ -82,7 +82,7 @@ test("Thimo365 v2 uses the real Worker for all three portals and renders IFC mes
   const exportedBcf=Buffer.concat(bcfChunks).toString("base64");
   const exportedMarkup=await page.evaluate(async base64=>{
     const mod=await import("https://esm.sh/jszip@3.10.1"),JSZip=mod.default||mod,zip=await JSZip.loadAsync(base64,{base64:true});
-    const path=Object.keys(zip.files).find(p=>/\\/markup\\.bcf$/i.test(p));
+    const path=Object.keys(zip.files).find(p=>p.toLowerCase().endsWith("/markup.bcf"));
     return path?zip.file(path).async("text"):"";
   },exportedBcf);
   expect(exportedMarkup).toContain('IfcGuid="0123456789ABCDEFGHIJKL"');
