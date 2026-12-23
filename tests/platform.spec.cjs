@@ -15,7 +15,7 @@ test("Thimo365 v2 uses the real Worker for all three portals and renders IFC mes
   await page.locator('#t2-login-form select[name="role"]').selectOption("staff");
   await page.locator("#t2-login-form button[type=submit]").click();
   await expect(page.locator(".t2-sidebar")).toContainText("Thimo Team");
-  await expect(page.locator("#t2-content")).toContainText("Projectportfolio");
+  await expect(page.locator("#t2-content")).toContainText("Alle projecten");
   await page.locator("#t2-project-select").selectOption("p-parkzicht");
   await page.locator('[data-page="planning"]').click();
   await page.locator('#t2-task-form input[name="title"]').fill("Acceptance · montage voorbereiden");
