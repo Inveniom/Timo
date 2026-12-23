@@ -3,6 +3,7 @@ const { test, expect } = require("@playwright/test");
 test("Thimo365 v2 uses the real Worker for all three portals and renders IFC meshes", async ({ page }) => {
   test.setTimeout(300000);
   page.on("pageerror", e => console.log("PAGEERROR", e.stack || e.message));
+  page.on("response", async r => { if(r.url().includes("/api/")&&r.status()>=400)console.log("API_RESPONSE_ERROR",r.status(),r.url(),(await r.text()).slice(0,1200)); });
   page.on("dialog", d => d.accept());
   let demoDatabaseHeaderSeen=false;
   page.on("request", req => { if(req.url().endsWith("/api/auth")&&req.headers()["x-thimo-database"]==="demo")demoDatabaseHeaderSeen=true; });
@@ -23,6 +24,8 @@ test("Thimo365 v2 uses the real Worker for all three portals and renders IFC mes
   await page.locator('[data-page="planning"]').click();
   await page.locator('#t2-task-form input[name="title"]').fill("Acceptance · montage voorbereiden");
   await page.locator('#t2-task-form button[type=submit]').click();
+  await page.waitForTimeout(500);
+  console.log("TASK_CREATE_TOAST",await page.locator("#t2-toast").textContent());
   const task=page.locator(".t2-task-card").filter({hasText:"Acceptance · montage voorbereiden"});
   await expect(task).toBeVisible();
   await expect(task).toHaveAttribute("draggable","true");
