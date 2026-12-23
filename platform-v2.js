@@ -1,0 +1,372 @@
+import {importIfcFile} from "./ifc-import.js";
+import {renderIfcViewer} from "./ifc-viewer.js";
+import {parseIdsXml,validateIdsProfile} from "./ids-validator.js";
+import {importBcfFile,exportBcfFile} from "./bcf-exchange.js";
+
+const API="https://timo-agent.martijn-d1c.workers.dev";
+const $=s=>document.querySelector(s),$$=s=>Array.from(document.querySelectorAll(s));
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const uid=prefix=>(prefix||"r")+"-"+crypto.randomUUID();
+const PHASES=["Klantvraag & productkeuze","Ontwerp · VO / DO","Contractvorming","Technisch ontwerp · TO","Productievrijgave","Productie, levering & afsluiting"];
+const AGENTS=[
+ {id:"ifc",name:"IFC Intelligence",desc:"Modelstructuur, objecten, revisies en modelkwaliteit.",icon:"◈"},
+ {id:"chain",name:"Ketenagent",desc:"Leveranciersimpact, raakvlakken en werkpakketten.",icon:"⇄"},
+ {id:"quality",name:"Quality Agent",desc:"Eisen, toleranties, afwijkingen en bewijsvoering.",icon:"✓"},
+ {id:"planning",name:"Planning Agent",desc:"Beslisdata, capaciteit, afhankelijkheden en levervensters.",icon:"◷"},
+ {id:"design",name:"Design Agent",desc:"Maakbare alternatieven en gevolgen voor interfaces.",icon:"⌖"},
+ {id:"supplier",name:"Supplier Assistant",desc:"Leveranciersvragen, aanleveringen en terugmeldingen.",icon:"⬡"}
+];
+const NAV={
+ client:[["overview","Overzicht"],["intake","Projectuitgangspunten"],["questions","Vraagstukken"],["decisions","Besluiten"],["documents","Documenten"],["agent","Thimo adviseur"]],
+ staff:[["portfolio","Projectportfolio"],["cockpit","Projectregie"],["planning","Planning & taken"],["objects","Objectdatabase"],["delta","Delta Engine"],["suppliers","Leveranciersnetwerk"],["flex","Flex Engine"],["compiler","Thimo Compiler"],["products","Productbibliotheek"],["documents","Documentbeheer"],["agents","AI-agenten"],["audit","Audit & historie"]],
+ supplier:[["work","Mijn opdrachten"],["passport","Leverancierspaspoort"],["questions","Vragen & afwijkingen"],["deliveries","Leveringen"],["documents","Vrijgegeven informatie"],["agent","Partnercoach"]]
+};
+const S={role:null,page:"overview",projectId:"",supplierId:"",token:"",health:null,options:{projects:[],suppliers:[]},data:null,chat:[],agent:"chain",ifcFile:null,ifcData:null,viewer:null,ids:null,delta:null,selectedObject:null,notice:"",busy:false};
+const PHASE_CODES=["INTAKE","VO","CONTRACT","TO","RELEASE","DELIVERY"];
+const DEFAULT_FLEX=[
+ ["Hoofdconstructie",["Open","Open","Toets","Toets","Toets","Toets"]],
+ ["Gevelmaatvoering",["Open","Open","Open","Toets","Toets","Toets"]],
+ ["Sparingen",["Open","Open","Open","Toets","Toets","Toets"]],
+ ["Installatieposities",["Open","Open","Open","Open","Toets","Toets"]],
+ ["Kleur en afwerking",["Open","Open","Open","Open","Open","Toets"]],
+ ["Losse inrichting",["Open","Open","Open","Open","Open","Open"]]
+];
+async function request(path,method="GET",body){
+ const res=await fetch(API+path,{method,headers:{"Content-Type":"application/json",...(S.token?{Authorization:"Bearer "+S.token}:{})},body:body===undefined?undefined:JSON.stringify(body)});
+ const json=await res.json().catch(()=>({error:"De server gaf geen geldige JSON terug."}));
+ if(!res.ok)throw new Error(json.error||("Serverfout "+res.status));
+ return json;
+}
+async function refresh(){const r=await request("/api/state");S.data=r.data;return S.data}
+async function save(collection,record){await request("/api/record","POST",{collection,record});return record}
+function currentProject(){return (S.data?.projects||[]).find(p=>p.id===S.projectId)||S.data?.projects?.[0]||null}
+function currentSupplier(){return (S.data?.suppliers||[]).find(p=>p.id===S.supplierId)||S.data?.suppliers?.[0]||null}
+function projectTasks(){return (S.data?.tasks||[]).filter(t=>t.projectId===S.projectId)}
+function phaseName(n){return PHASES[Math.max(0,Math.min(PHASES.length-1,Number(n)||0))]}
+function money(v){return v==null||v===""?"—":new Intl.NumberFormat("nl-NL",{style:"currency",currency:"EUR",maximumFractionDigits:0}).format(Number(v))}
+function date(v){if(!v)return"Niet gepland";const d=new Date(v);return Number.isNaN(+d)?esc(v):d.toLocaleDateString("nl-NL")}
+function toast(msg,type="info"){const n=$("#t2-toast");if(!n)return;n.textContent=msg;n.dataset.type=type;n.classList.add("show");clearTimeout(toast.timer);toast.timer=setTimeout(()=>n.classList.remove("show"),4200)}
+function panel(title,body,extra=""){return '<section class="t2-panel '+extra+'"><div class="t2-panel-head"><h2>'+title+'</h2></div>'+body+'</section>'}
+function metric(label,value,sub=""){return '<article class="t2-metric"><span>'+label+'</span><strong>'+value+'</strong><small>'+sub+'</small></article>'}
+function tag(value,kind="neutral"){return '<span class="t2-tag '+kind+'">'+esc(value)+'</span>'}
+function field(label,name,value="",type="text",extra=""){return '<label class="t2-field"><span>'+label+'</span><input name="'+name+'" type="'+type+'" value="'+esc(value)+'" '+extra+'></label>'}
+function selectField(label,name,items,value){return '<label class="t2-field"><span>'+label+'</span><select name="'+name+'">'+items.map(x=>'<option value="'+esc(x.value)+'" '+(String(x.value)===String(value)?"selected":"")+'>'+esc(x.label)+'</option>').join("")+'</select></label>'}
+function textarea(label,name,value="",rows=3){return '<label class="t2-field"><span>'+label+'</span><textarea name="'+name+'" rows="'+rows+'">'+esc(value)+'</textarea></label>'}
+function button(label,action,kind="primary",attrs=""){return '<button class="t2-btn '+kind+'" data-action="'+action+'" '+attrs+'>'+label+'</button>'}
+function empty(title,body){return '<div class="t2-empty"><b>'+title+'</b><p>'+body+'</p></div>'}
+function login(){
+ const h=S.health||{},demo=h.demo===true,projects=S.options.projects||[],suppliers=S.options.suppliers||[];
+ return '<main class="t2-login"><div class="t2-login-brand"><div class="t2-mark">t</div><div><b>thimo365</b><small>INTELLIGENT SUPPLY CHAIN PLATFORM</small></div></div><section class="t2-login-card"><div class="t2-eyebrow">ÉÉN KETEN · ÉÉN GECONTROLEERDE PROJECTSTAND</div><h1>De regie over<br>het hele bouwproces.</h1><p>Thimo365 verbindt klant, projectregie, ontwerpers en producenten vanuit één versiegebonden informatieketen.</p>'+tag(demo?"DEMO-OMGEVING":"BEVEILIGDE OMGEVING",demo?"warning":"success")+'<form id="t2-login-form"><label class="t2-field"><span>Ik log in als</span><select name="role"><option value="staff">Thimo Team · projectregie</option><option value="client">Klantomgeving</option><option value="supplier">Leveranciersomgeving</option></select></label><div id="t2-access-fields">'+loginAccessFields("staff",demo,projects,suppliers)+'</div><label class="t2-field"><span>Toegangscode</span><input name="accessCode" type="password" autocomplete="current-password" placeholder="'+(demo?"Niet nodig in de demo":"Vul uw toegangscode in")+'" '+(demo?"disabled":"")+'></label><button class="t2-btn primary wide" type="submit">Veilig aanmelden <span>→</span></button></form><div class="t2-login-foot">Eén centrale projectdatabase · Rolgebonden toegang · Menselijke vrijgave</div></section><div class="t2-login-bottom">THIMO365 CORE <span>·</span> BIM <span>·</span> SUPPLIER PORTAL <span>·</span> PROJECT INTELLIGENCE</div></main>';
+}
+function loginAccessFields(role,demo,projects,suppliers){
+ if(role==="client")return demo?selectField("Project","projectId",projects.map(p=>({value:p.id,label:p.name+" · "+(p.code||"")})),projects[0]?.id||"p-parkzicht"):field("Project-ID","projectId","","text",'placeholder="Projectcode of project-ID"');
+ if(role==="supplier")return demo?selectField("Leveranciersaccount","supplierId",suppliers.map(p=>({value:p.id,label:p.name})),suppliers[0]?.id||"s-1"):field("Leveranciers-ID","supplierId","","text",'placeholder="Uw leveranciers-ID"');
+ return demo?'<div class="t2-demo-note">Je betreedt de fictieve testomgeving. De gegevens zijn demonstratiegegevens.</div>':field("Medewerkersaccount","staffId","","text",'placeholder="Medewerkersaccount"');
+}
+function shell(){
+ const roleName={client:"Klantomgeving",staff:"Thimo Team",supplier:"Leveranciersportaal"}[S.role];
+ const nav=NAV[S.role]||[];
+ const p=currentProject();
+ return '<div class="t2-shell"><aside class="t2-sidebar"><div class="t2-brand"><div class="t2-mark">t</div><div><b>thimo365</b><small>SUPPLY CHAIN INTELLIGENCE</small></div></div><div class="t2-side-context"><span class="t2-eyebrow">WERKRUIMTE</span><b>'+roleName+'</b><small>'+(S.health?.demo?"Demo · fictieve gegevens":"Beveiligde sessie")+'</small></div><nav class="t2-nav">'+nav.map(n=>'<button data-page="'+n[0]+'" class="'+(S.page===n[0]?"active":"")+'"><span>'+navIcon(n[0])+'</span>'+n[1]+'</button>').join("")+'</nav><div class="t2-side-bottom"><div class="t2-connection"><i></i><span>Database verbonden</span></div><button data-action="logout" class="t2-logout">↗ Afmelden / omgeving wisselen</button></div></aside><main class="t2-main"><header class="t2-topbar"><div><span class="t2-eyebrow">'+roleName.toUpperCase()+'</span><b>'+(p?esc(p.name):"Projectoverzicht")+'</b></div><div class="t2-top-actions">'+(S.role==="staff"&&S.data.projects?.length?'<select id="t2-project-select" aria-label="Actief project">'+S.data.projects.map(x=>'<option value="'+esc(x.id)+'" '+(x.id===S.projectId?"selected":"")+'>'+esc(x.name)+'</option>').join("")+'</select>':"")+'<span class="t2-top-status">'+(S.health?.demo?"DEMO":"LIVE")+'</span></div></header><div id="t2-content" class="t2-content"></div></main><div id="t2-toast" class="t2-toast"></div></div>';
+}
+function navIcon(page){return ({overview:"⌂",intake:"⌖",questions:"?",decisions:"✓",documents:"▤",agent:"✦",portfolio:"▦",cockpit:"◫",planning:"◷",objects:"⬡",delta:"⇄",suppliers:"⌘",flex:"◈",compiler:"⇢",products:"▧",agents:"✧",audit:"≋",work:"▤",passport:"◇",deliveries:"⇥"})[page]||"·"}
+function pageHeader(kicker,title,sub,actions=""){return '<div class="t2-page-head"><div><div class="t2-eyebrow">'+kicker+'</div><h1>'+title+'</h1><p>'+sub+'</p></div><div class="t2-page-actions">'+actions+'</div></div>'}
+function overview(){
+ const p=currentProject();if(!p)return pageHeader("PROJECT","Nog geen project","Er is geen project aan deze sessie gekoppeld.")+empty("Geen project beschikbaar","Laat Thimo Team een project aanmaken of koppel uw account aan een project.");
+ if(S.role==="client"){
+  const qs=(S.data.questions||[]).filter(q=>q.projectId===p.id),docs=(S.data.documents||[]).filter(d=>d.projectId===p.id),events=(S.data.projectEvents||[]).filter(e=>e.projectId===p.id);
+  return pageHeader("PROJECTOVERZICHT","Welkom bij "+esc(p.name),"Uw projectinformatie, openstaande punten en besluiten op één plek.",button("Stel een vraag","goto-questions","primary"))+'<div class="t2-hero"><div><span class="t2-eyebrow">UW PROJECT · '+esc(p.code||"THIMO365")+'</span><h2>Van idee naar<br><em>gerealiseerd project.</em></h2><p>Thimo365 houdt uw uitgangspunten, ontwerpkeuzes en projectafspraken bij elkaar. U ziet steeds welke informatie is vastgesteld en wat nog wordt beoordeeld.</p><div class="t2-hero-meta">'+tag(phaseName(p.phase),"blue")+tag(p.status||"In voorbereiding")+'</div></div><div class="t2-hero-visual"><div class="t2-orbit orbit-a"></div><div class="t2-orbit orbit-b"></div><div class="t2-orbit-core">T<span>365</span></div><small>ÉÉN PROJECTSTAND</small></div></div><div class="t2-metrics">'+metric("Standaardunit",esc((S.data.products||[]).find(x=>x.id===p.moduleId)?.name||"Nog te kiezen"),"Productkeuze") + metric("Aantal units",esc(p.unitCount||"Nog vast te stellen"),"Kaderstellend projecttotaal")+metric("Openstaande vragen",qs.filter(x=>!["Gesloten","Verwerkt"].includes(x.status)).length,"Uw vraagstukken")+metric("Gepubliceerde documenten",docs.length,"Vrijgegeven informatie")+'</div><div class="t2-grid-2">'+panel("Projectuitgangspunten",'<div class="t2-summary-row"><span>Locatie</span><b>'+esc(p.location||"Nog niet ingevuld")+'</b></div><div class="t2-summary-row"><span>Doelgroep / gebruik</span><b>'+esc(p.target||"Nog niet ingevuld")+'</b></div><div class="t2-summary-row"><span>Planning</span><b>'+esc(p.planning||"Nog niet vastgesteld")+'</b></div><div class="t2-summary-row"><span>Huidige fase</span><b>'+esc(phaseName(p.phase))+'</b></div>'+button("Uitgangspunten bekijken","goto-intake","ghost"))+panel("Recente projectactiviteit",events.slice(-4).reverse().map(e=>'<div class="t2-activity"><i></i><div><b>'+esc(e.title)+'</b><small>'+esc(e.detail||"")+' · '+date(e.createdAt)+'</small></div></div>').join("")||empty("Nog geen activiteit","Zodra projectinformatie wordt verwerkt, verschijnt hier de voortgang."))+'</div>';
+ }
+ if(S.role==="supplier"){
+  const tasks=S.data.tasks||[],qs=S.data.questions||[],deliveries=S.data.deliveries||[],sup=currentSupplier()||{};
+  return pageHeader("LEVERANCIERSWERKPLEK","Uw opdrachten en afspraken","Alleen de informatie en taken die aan uw leveranciersaccount zijn toegewezen.")+'<div class="t2-hero supplier-hero"><div><span class="t2-eyebrow">PARTNERPORTAAL</span><h2>'+esc(sup.name||"Uw organisatie")+'</h2><p>Uw opdracht, technische eisen, versies, vragen en leveringen in één overzicht. Ingediende informatie wordt pas geldig na beoordeling door Thimo365.</p>'+tag(sup.passportStatus||"Paspoort niet bevestigd","warning")+'</div><div class="t2-hero-visual"><div class="t2-orbit orbit-a"></div><div class="t2-orbit orbit-b"></div><div class="t2-orbit-core">SP<span>365</span></div><small>SUPPLIER PORTAL</small></div></div><div class="t2-metrics">'+metric("Toegewezen opdrachten",tasks.length,"Uw scope")+metric("Openstaande taken",tasks.filter(t=>!["Afgerond","Gereed"].includes(t.status)).length,"Actie vereist")+metric("Open vragen",qs.filter(q=>!["Gesloten","Verwerkt"].includes(q.status)).length,"Terugkoppeling")+metric("Leveringen",deliveries.length,"Aangemeld en gepland")+'</div>'+panel("Eerstvolgende acties",tasks.filter(t=>!["Afgerond","Gereed"].includes(t.status)).slice(0,5).map(taskRow).join("")||empty("Geen open opdrachten","Er zijn op dit moment geen open taken aan uw account toegewezen.")) ;
+ }
+ const projects=S.data.projects||[],tasks=S.data.tasks||[],questions=S.data.questions||[],reports=S.data.deltaReports||[];
+ return pageHeader("THIMO365 CORE","Ketenregie in één overzicht","De actuele stand van projecten, objecten, leveranciers en besluitvorming.")+'<div class="t2-hero"><div><span class="t2-eyebrow">THIMO365 · DIGITAL SUPPLY CHAIN CONTROL</span><h2>Niet zelf de fabriek.<br><em>Wel de intelligentie.</em></h2><p>Verbind ontwerp, engineering, zelfstandige producenten, logistiek en montage vanuit één gecontroleerde informatieketen.</p><div class="t2-hero-meta">'+tag("Objectdatabase","blue")+tag("Delta Engine","blue")+tag("Supplier Portal","blue")+'</div></div><div class="t2-hero-visual"><div class="t2-orbit orbit-a"></div><div class="t2-orbit orbit-b"></div><div class="t2-orbit-core">T<span>365</span></div><small>THIMO365 CORE</small></div></div><div class="t2-metrics">'+metric("Actieve projecten",projects.length,"Centrale portfolio")+metric("Open taken",tasks.filter(t=>!["Afgerond","Gereed"].includes(t.status)).length,"Alle projecten")+metric("Open vraagstukken",questions.filter(q=>!["Gesloten","Verwerkt"].includes(q.status)).length,"Besluitvorming")+metric("Revisierapporten",reports.length,"Delta Engine")+'</div><div class="t2-grid-2">'+panel("Projectportfolio",projects.map(p=>'<button class="t2-project-row" data-project="'+esc(p.id)+'"><span><b>'+esc(p.name)+'</b><small>'+esc(p.code||"")+' · '+esc(p.location||"Locatie onbekend")+'</small></span><span>'+tag(phaseName(p.phase),"blue")+' <b>→</b></span></button>').join(""))+panel("Ketenactiviteiten",(S.data.projectEvents||[]).slice(-5).reverse().map(e=>'<div class="t2-activity"><i></i><div><b>'+esc(e.title)+'</b><small>'+esc(e.detail||"")+' · '+date(e.createdAt)+'</small></div></div>').join("")||empty("Nog geen gebeurtenissen","Projectactiviteiten worden hier chronologisch bijgehouden."))+'</div>';
+}
+function taskRow(t){return '<div class="t2-task-row"><div><b>'+esc(t.title)+'</b><small>'+esc(t.owner||t.supplierName||"Nog toe te wijzen")+' · deadline '+date(t.due)+'</small></div>'+tag(t.status||"Open",t.status==="Afgerond"?"success":"warning")+'</div>'}
+function intake(){
+ const p=currentProject()||{},products=S.data.products||[];
+ return pageHeader("PROJECTINFORMATIE","Projectuitgangspunten","De klantvraag wordt de basis voor eisen, productkeuze, ontwerp en leveranciersscope.")+panel("Projectbasis",'<form id="t2-project-form" class="t2-form-grid">'+field("Projectnaam","name",p.name||"")+field("Projectlocatie / adres","location",p.location||"")+selectField("Standaardunit","moduleId",products.map(x=>({value:x.id,label:x.code+" · "+x.name})),p.moduleId)+field("Totaal aantal units","unitCount",p.unitCount||1,"number",'min="1" max="500" required')+field("Aantal bouwlagen","floorCount",p.floorCount||1,"number",'min="1" max="6" required')+field("Doelgroep / gebruik","target",p.target||"")+field("Gewenste planning","planning",p.planning||"")+field("Indicatief budget (klantopgave)","budget",p.budget||"","text")+'<div class="t2-form-wide">'+textarea("Aanvullende uitgangspunten","proposal",p.proposal||"",4)+'</div><div class="t2-form-wide t2-form-end">'+button("Uitgangspunten opslaan","save-project","primary",'type="submit"')+'</div></form>')+panel("Belangrijke afspraak",'<p>Het totale aantal units uit deze projectbasis is leidend. De verdeling over bouwlagen, de terreininpassing en de logistieke haalbaarheid moeten daarop aansluiten. Een wijziging van uitgangspunten wordt als vraagstuk aan Thimo Team voorgelegd en is niet automatisch een ontwerp- of productieopdracht.</p>');
+}
+function portfolio(){
+ const ps=S.data.projects||[];
+ return pageHeader("PROJECTPORTFOLIO","Alle projecten","Eén centrale projectbasis met aparte projectstatus, fase, klant en leveranciers.")+panel("Projecten",'<div class="t2-table-wrap"><table class="t2-table"><thead><tr><th>Project</th><th>Klant</th><th>Fase</th><th>Units</th><th>Status</th><th></th></tr></thead><tbody>'+ps.map(p=>'<tr><td><b>'+esc(p.name)+'</b><small>'+esc(p.code||"")+'</small></td><td>'+esc((S.data.customers||[]).find(c=>c.id===p.customerId)?.name||"—")+'</td><td>'+esc(phaseName(p.phase))+'</td><td>'+esc(p.unitCount||"—")+'</td><td>'+tag(p.status||"Open")+'</td><td><button class="t2-btn tiny ghost" data-project="'+esc(p.id)+'">Open →</button></td></tr>').join("")+'</tbody></table></div>')+panel("Nieuw project",'<form id="t2-new-project" class="t2-form-grid">'+field("Projectnaam","name","","text",'required')+field("Projectcode","code","","text",'required')+selectField("Klant","customerId",(S.data.customers||[]).map(c=>({value:c.id,label:c.name})),S.data.customers?.[0]?.id)+field("Aantal units","unitCount","1","number",'min="1" required')+field("Locatie","location","")+'<div class="t2-form-wide t2-form-end">'+button("Project toevoegen","create-project","primary",'type="submit"')+'</div></form>');
+}
+function cockpit(){
+ const p=currentProject()||{},tasks=projectTasks(),qs=(S.data.questions||[]).filter(q=>q.projectId===S.projectId),decisions=(S.data.decisions||[]).filter(d=>d.projectId===S.projectId),releases=(S.data.phaseReleases||[]).filter(r=>r.projectId===S.projectId);
+ return pageHeader("PROJECTREGIE","Projectcockpit · "+esc(p.name||""),"Van klantvraag tot productie: eisen, besluiten, risico's, leveranciers en fasepoorten.")+'<div class="t2-phase-track">'+PHASES.map((n,i)=>'<div class="t2-phase '+(i===Number(p.phase)?"current":i<Number(p.phase)?"done":"")+'"><span>0'+(i+1)+'</span><b>'+n+'</b></div>').join("")+'</div><div class="t2-metrics">'+metric("Open taken",tasks.filter(t=>!["Afgerond","Gereed"].includes(t.status)).length,"Projecttaken")+metric("Vraagstukken",qs.filter(q=>!["Gesloten","Verwerkt"].includes(q.status)).length,"Te behandelen")+metric("Besluiten",decisions.length,"Geregistreerd")+metric("Fasevrijgaven",releases.length,"Auditbaar")+'</div><div class="t2-grid-2">'+panel("Projectinformatie",'<div class="t2-summary-row"><span>Project</span><b>'+esc(p.code||p.name)+'</b></div><div class="t2-summary-row"><span>Fase</span><b>'+esc(phaseName(p.phase))+'</b></div><div class="t2-summary-row"><span>Module</span><b>'+esc((S.data.products||[]).find(x=>x.id===p.moduleId)?.name||"Niet gekoppeld")+'</b></div><div class="t2-summary-row"><span>Projectlocatie</span><b>'+esc(p.location||"Ontbreekt")+'</b></div>'+button("Projectgegevens wijzigen","goto-project","ghost"))+panel("Besluiten en blokkades",qs.filter(q=>q.blocking||!["Gesloten","Verwerkt"].includes(q.status)).slice(0,6).map(q=>'<div class="t2-list-item"><div><b>'+esc(q.title)+'</b><small>'+esc(q.body||"")+'</small></div>'+tag(q.status||"Open",q.blocking?"danger":"warning")+'</div>').join("")||empty("Geen open blokkades","Er zijn geen openstaande blokkades geregistreerd."))+'</div>'+panel("Fasepoort · '+esc(phaseName(p.phase))+'",'<p>Een faseovergang vereist vastgelegde controles, bevoegde goedkeuring, actuele bronversies en afhandeling van blokkerende punten. Een AI-antwoord, upload of stilzwijgen geldt nooit als vrijgave.</p><form id="t2-phase-check" class="t2-form-grid">'+field("Controle / criterium","title","","text",'required')+selectField("Resultaat","result",[{value:"Voldoet",label:"Voldoet"},{value:"Niet voldaan",label:"Niet voldaan"},{value:"N.v.t. · gemotiveerd",label:"N.v.t. · gemotiveerd"}],"Voldoet")+textarea("Bewijs / bron / toelichting","evidence","",2)+'<div class="t2-form-wide t2-form-end">'+button("Controle vastleggen","add-phase-check","primary",'type="submit"')+'</div></form><div class="t2-record-list">'+(S.data.phaseChecks||[]).filter(x=>x.projectId===S.projectId&&Number(x.phase)===Number(p.phase)).map(x=>'<div class="t2-list-item"><b>'+esc(x.title)+'</b>'+tag(x.result,x.result==="Voldoet"?"success":"warning")+'</div>').join("")+'</div>'+button("Fasevrijgave aanvragen","release-phase","ghost") );
+}
+function planning(){
+ const tasks=projectTasks(),statuses=["Nog niet gestart","In uitvoering","Ter beoordeling","Afgerond"];
+ return pageHeader("WERKPLANNING","Taken & planning","Een bewerkbaar werkbord met eigenaar, leverancier, fase, deadline en afhankelijkheden.")+'<div class="t2-kanban">'+statuses.map(st=>'<section class="t2-lane" data-lane="'+esc(st)+'"><header><b>'+st+'</b><span>'+tasks.filter(t=>t.status===st).length+'</span></header>'+tasks.filter(t=>t.status===st).map(t=>'<article class="t2-task-card" draggable="true" data-task="'+esc(t.id)+'"><div class="t2-task-card-top">'+tag(t.priority||"Normaal",t.priority==="Hoog"?"danger":"neutral")+'<span>'+esc(PHASE_CODES[Number(t.phase)||0])+'</span></div><b>'+esc(t.title)+'</b><p>'+esc(t.scope||t.description||"")+'</p><small>'+esc(t.owner||"Geen eigenaar")+' · '+date(t.due)+'</small><button class="t2-text-btn" data-edit-task="'+esc(t.id)+'">Bewerken →</button></article>').join("")+'</section>').join("")+'</div>'+panel("Nieuwe taak",'<form id="t2-task-form" class="t2-form-grid">'+field("Taaknaam","title","","text",'required')+field("Verantwoordelijke","owner","Projectregie")+selectField("Leverancier","supplierId",[{value:"",label:"Niet gekoppeld"},...(S.data.suppliers||[]).map(s=>({value:s.id,label:s.name}))],"")+selectField("Fase","phase",PHASES.map((x,i)=>({value:i,label:x})),Number(currentProject()?.phase)||0)+selectField("Prioriteit","priority",["Laag","Normaal","Hoog","Kritiek"].map(x=>({value:x,label:x})),"Normaal")+field("Deadline","due","","date")+textarea("Scope / resultaat","scope","",2)+'<div class="t2-form-wide t2-form-end">'+button("Taak aanmaken","create-task","primary",'type="submit"')+'</div></form>');
+}
+function objects(){
+ const objs=(S.data.objects||[]).filter(x=>x.projectId===S.projectId);
+ return pageHeader("THIMO365 CORE","Objectdatabase","Elk bouwdeel krijgt een stabiele Thimo-ID, IFC GlobalId, revisie, eigenschappen en relaties.",button("Naar Delta Engine","goto-delta","primary"))+panel("Objectregister · "+objs.length+" objecten",'<div class="t2-search-row"><input id="t2-object-search" placeholder="Zoek op Thimo-ID, GlobalId, naam of type…"></div><div id="t2-object-list" class="t2-object-list">'+(objs.length?objs.map(objectRow).join(""):empty("Nog geen objecten geregistreerd","Importeer een IFC-model via Delta Engine om de eerste objectrevisie in te lezen."))+'</div>')+panel("Objectidentiteit en historie",'<p>De Thimo-ID blijft de interne sleutel. IFC GlobalId wordt als externe modelidentiteit bijgehouden. Als een GUID ontbreekt of verandert, is matching op type, naam, verdieping en eigenschappen een voorstel dat door een medewerker moet worden beoordeeld; het systeem mag niet stilzwijgend aannemen dat twee objecten gelijk zijn.</p>');
+}
+function objectRow(o){return '<button class="t2-object-row" data-object="'+esc(o.objectId||o.globalId)+'"><span class="t2-object-symbol">⬡</span><span><b>'+esc(o.name||o.objectId)+'</b><small>'+esc(o.ifcType||"IFC-element")+' · '+esc(o.globalId||"Geen GlobalId")+'</small></span><span>'+tag("Rev. "+(o.revision||1),"blue")+'</span></button>'}
+function delta(){
+ const reports=(S.data.deltaReports||[]).filter(r=>r.projectId===S.projectId);
+ return pageHeader("MODELINTELLIGENCE","Delta Engine","Vergelijk twee IFC-revisies, leg verschillen vast en onderzoek de gevolgen voor leveranciers en raakvlakken.")+'<div class="t2-grid-2">'+panel("1 · Basisrevisie",'<p>De huidige geaccepteerde objectstand uit de centrale Thimo-objectdatabase.</p><div class="t2-big-number">'+(S.data.objects||[]).filter(x=>x.projectId===S.projectId).length+'</div><small>Objecten in geaccepteerde modelstand</small>')+panel("2 · Nieuwe revisie",'<p>Importeer de volgende IFC-revisie. De nieuwe versie wordt eerst vergeleken; de bestaande modelstand wordt niet overschreven.</p><label class="t2-upload"><input id="t2-ifc-file" type="file" accept=".ifc"><span>＋ Kies IFC-bestand</span><small>IFC-SPF · maximaal 250 MB</small></label><div id="t2-ifc-status" class="t2-status-line">Wacht op IFC-bestand.</div>')+'</div><div class="t2-grid-2">'+panel("3 · 3D-modelviewer",'<div id="t2-ifc-viewer" class="t2-viewer-placeholder">Na het inlezen verschijnt hier het 3D-model. Sleep om te draaien, scroll om te zoomen en selecteer een object voor details.</div><div id="t2-object-detail" class="t2-object-detail">Geen object geselecteerd.</div>')+panel("4 · Revisieverschillen",'<div id="t2-delta-report">'+(reports.length?reports.slice(-1).map(reportCard).join(""):empty("Nog geen revisievergelijking","Na import van een IFC-revisie verschijnt hier het verschilrapport."))+'</div>')+'</div>'+panel("Revisiehistorie",reports.slice().reverse().map(r=>'<div class="t2-list-item"><div><b>'+esc(r.label||"Revisievergelijking")+'</b><small>'+date(r.createdAt)+' · '+esc(r.baseRevision||"Basis")+" → "+esc(r.proposedRevision||"Nieuw")+'</small></div>'+tag(r.status||"Analyse","warning")+'</div>').join("")||empty("Nog geen historie","Geaccepteerde revisies worden hier vastgelegd."));
+}
+function reportCard(r){const c=r.counts||{};return '<div class="t2-metrics compact">'+metric("Gewijzigd",c.gewijzigd||0)+metric("Toegevoegd",c.toegevoegd||0)+metric("Verwijderd",c.verwijderd||0)+metric("Hoge impact",c.hoog||0)+'</div><p>'+esc(r.status||"Menselijke beoordeling vereist")+'</p><div class="t2-record-list">'+(r.changes||[]).slice(0,12).map(x=>'<div class="t2-list-item"><div><b>'+esc(x.objectId)+'</b><small>'+esc(x.kind)+' · '+esc((x.changedFields||[]).join(", "))+'</small></div>'+tag(x.severity||"middel",x.severity==="hoog"?"danger":"warning")+'</div>').join("")+'</div>'+(r.status==="Geaccepteerd als modelstand"?"":button("Beoordeeld · accepteer als nieuwe modelstand","accept-delta","primary",'data-report="'+esc(r.id)+'"'))+'<small class="t2-muted">Accepteren legt alleen de nieuwe modelstand vast. Het is geen technische of productievrijgave.</small>'}
+function suppliers(){
+ const ss=S.data.suppliers||[],tasks=S.data.tasks||[];
+ return pageHeader("PARTNERNETWERK","Leveranciersregie","Een netwerk van zelfstandige producenten. Thimo365 beheert scope, eisen, capaciteit, interfaces en vrijgaven.")+panel("Leveranciers",'<div class="t2-table-wrap"><table class="t2-table"><thead><tr><th>Leverancier</th><th>Specialisme</th><th>Capaciteit</th><th>Doorlooptijd</th><th>Paspoort</th><th>Opdrachten</th></tr></thead><tbody>'+ss.map(s=>'<tr><td><b>'+esc(s.name)+'</b><small>'+esc(s.contactName||"")+'</small></td><td>'+esc(s.specialism||"—")+'</td><td>'+esc(s.capacity||"—")+'</td><td>'+esc(s.leadTime||"—")+'</td><td>'+tag(s.passportStatus||"Concept",s.passportStatus==="Gevalideerd"?"success":"warning")+'</td><td>'+tasks.filter(t=>t.supplierId===s.id).length+'</td></tr>').join("")+'</tbody></table></div>')+panel("Nieuwe leveranciersopdracht",'<form id="t2-supplier-task" class="t2-form-grid">'+selectField("Leverancier","supplierId",ss.map(s=>({value:s.id,label:s.name})),ss[0]?.id)+field("Opdracht","title","","text",'required')+selectField("Fase","phase",PHASES.map((x,i)=>({value:i,label:x})),Number(currentProject()?.phase)||0)+field("Deadline","due","","date")+textarea("Scope en vereiste informatie","scope","",3)+'<div class="t2-form-wide t2-form-end">'+button("Opdracht versturen","create-supplier-task","primary",'type="submit"')+'</div></form>');
+}
+function passport(){
+ const s=currentSupplier()||{},staff=S.role==="staff";
+ return pageHeader("SUPPLIER PASSPORT","Technisch leverancierspaspoort",staff?"Beoordeel maakgrenzen, toleranties, formaten, capaciteit en bewijsstukken.":"Houd uw technische bedrijfsgegevens actueel. Uw bevestiging is nog geen technische goedkeuring.")+panel("Leveranciersgegevens",'<form id="t2-passport-form" class="t2-form-grid">'+field("Organisatie","name",s.name||"")+field("Contactpersoon","contactName",s.contactName||"")+field("E-mailadres","email",s.email||"","email")+field("Telefoon","phone",s.phone||"")+field("Specialisme","specialism",s.specialism||"")+field("Productiecapaciteit","capacity",s.capacity||"")+field("Gemiddelde doorlooptijd","leadTime",s.leadTime||"")+field("Maakgrenzen","manufacturingLimits",s.manufacturingLimits||"")+field("Toleranties en meetmethode","tolerances",s.tolerances||"")+field("Bestandsformaten","fileFormats",s.fileFormats||"")+field("Certificeringen","certifications",s.certifications||"")+field("Duurzaamheid / EPD","sustainability",s.sustainability||"")+textarea("Leverings- en kwaliteitsinformatie","deliveryInfo",s.deliveryInfo||"",3)+'<div class="t2-form-wide t2-passport-state">'+tag(s.passportStatus||"Niet bevestigd",s.passportStatus==="Gevalideerd"?"success":"warning")+'<small>Laatste wijziging: '+date(s.profileUpdatedAt)+'</small></div><div class="t2-form-wide t2-form-end">'+button(staff?"Paspoort opslaan":"Gegevens bevestigen en indienen","save-passport","primary",'type="submit"')+'</div></form>')+(staff?panel("Technische beoordeling",'<p>Een leveranciersbevestiging is geen technische goedkeuring. Beoordeel bewijs, geldigheid, scope en toepassingsgebied voordat het paspoort de status Gevalideerd krijgt.</p>'+selectField("Beoordelingsstatus","passportStatus",["Concept","Ter validatie","Leverancier bevestigd","Gevalideerd","Afgekeurd"].map(x=>({value:x,label:x})),s.passportStatus||"Concept")+button("Beoordelingsstatus opslaan","validate-passport","ghost")):"");
+}
+function flex(){
+ const p=currentProject(),rules=(S.data.flexRules||[]).filter(x=>x.projectId===S.projectId);
+ return pageHeader("BESLISLOGICA","Flex Engine","Bevries niet het hele ontwerp op één moment. Beheer per eigenschap de beslisvensters, afhankelijkheden en nieuwe-vrijgavevoorwaarden.")+panel("Eigenschap × projectfase",'<div class="t2-table-wrap"><table class="t2-table t2-flex-table"><thead><tr><th>Eigenschap</th>'+["SO","VO","DO","TO","Vrijgave","Productie"].map(x=>'<th>'+x+'</th>').join("")+'</tr></thead><tbody>'+DEFAULT_FLEX.map((row,i)=>{const saved=rules.find(x=>x.property===row[0]);const vals=saved?.stages||row[1];return '<tr><td><b>'+row[0]+'</b></td>'+vals.map((v,j)=>'<td><select data-flex-property="'+esc(row[0])+'" data-stage="'+j+'">'+["Open","Toets","Vast","Vrij binnen opties","Nieuwe vrijgave"].map(x=>'<option '+(x===v?"selected":"")+'>'+x+'</option>').join("")+'</select></td>').join("")+'</tr>'}).join("")+'</tbody></table></div><div class="t2-flex-note">Indicatieve standaardmatrix. Deadlines en bevriezing worden per project bevestigd door producent, engineer en planning. Een wijziging na vrijgave start altijd een impacttoets.</div>'+button("Beslisvensters opslaan","save-flex","primary"))+panel("Wijzigingsroutes",'<div class="t2-grid-3"><article class="t2-route-card"><b>A · Vrij</b><p>Binnen overeengekomen opties en vóór de beslisdeadline.</p><small>Voorbeeld: kleurkeuze binnen vastgestelde opties.</small></article><article class="t2-route-card"><b>B · Beheersbaar</b><p>Toets kosten, techniek, interfaces en planning.</p><small>Voorbeeld: niet-dragende indelingswijziging.</small></article><article class="t2-route-card danger"><b>C · Ingrijpend</b><p>Formele herbeoordeling en nieuwe vrijgave vereist.</p><small>Voorbeeld: draagstructuur of brandcompartiment.</small></article></div>');
+}
+function compiler(){
+ const objs=(S.data.objects||[]).filter(x=>x.projectId===S.projectId),sup=S.data.suppliers||[];
+ return pageHeader("PRODUCTIEOVERDRACHT","Thimo Compiler","Stel een gecontroleerd informatiepakket samen per leverancier en discipline. Een IFC-ontwerpmodel is nooit zelfstandig een machineopdracht.")+panel("Werkpakket configureren",'<form id="t2-compile-form" class="t2-form-grid">'+selectField("Leverancier","supplierId",sup.map(s=>({value:s.id,label:s.name})),sup[0]?.id)+selectField("Discipline","discipline",["Gevel","Staal","Prefab beton","Installatie","Algemeen"].map(x=>({value:x,label:x})), "Gevel")+field("Pakketnaam","packageName",currentProject()?.name+" · Werkpakket")+field("Bronrevisie","revision","Modelstand "+(S.data.objectRevisions||[]).length)+textarea("Aanvullende eisen / opmerkingen","notes","",2)+'<div class="t2-form-wide"><div class="t2-check-grid"><label><input type="checkbox" name="ids" checked> IDS-eisen gecontroleerd</label><label><input type="checkbox" name="bcf"> BCF-issues opgenomen</label><label><input type="checkbox" name="passport" checked> Leverancierspaspoort beschikbaar</label><label><input type="checkbox" name="engineering"> Productie-engineering gevalideerd</label></div></div><div class="t2-form-wide"><b>Objecten in pakket</b><div class="t2-select-objects">'+objs.slice(0,150).map(o=>'<label><input type="checkbox" name="objects" value="'+esc(o.objectId)+'" checked> '+esc(o.name||o.objectId)+' <small>'+esc(o.ifcType||"")+'</small></label>').join("")+'</div></div><div class="t2-form-wide t2-form-end">'+button("Conceptpakket samenstellen","compile","primary",'type="submit"')+'</div></form>')+panel("Veiligheidsgrens",'<p>De compiler maakt een conceptueel overdrachtsmanifest met objecten, bronrevisie, eisen en validatiestatus. Productieformaten zoals DSTV, Unitechnik en BVBS vereisen gevalideerde productie-engineering en een leveranciersspecifieke koppeling. Alleen een bevoegde medewerker kan een pakket vrijgeven.</p><div id="t2-compile-result"></div>');
+}
+function products(){
+ const ps=S.data.products||[],cs=S.data.costs||[];
+ return pageHeader("MOEDERINFORMATIE","Productbibliotheek & calculatie","Beheer productversies, opties en afzonderlijke kostprijs- en verkoopprijsgrondslagen.")+panel("Producten en modules",ps.map(p=>'<form class="t2-product-row" data-product-form="'+esc(p.id)+'"><div><b>'+esc(p.code)+" · "+esc(p.name)+'</b><small>'+esc(p.status||"Concept")+' · '+esc(p.version||"")+'</small></div><input name="description" value="'+esc(p.description||"")+'" aria-label="Omschrijving"><input name="lengthM" type="number" step=".01" value="'+esc(p.lengthM??"")+'" placeholder="Lengte m"><input name="widthM" type="number" step=".01" value="'+esc(p.widthM??"")+'" placeholder="Breedte m"><button class="t2-btn tiny ghost" type="submit">Opslaan</button></form>').join(""))+panel("Financiële regels · intern",'<div class="t2-table-wrap"><table class="t2-table"><thead><tr><th>Onderdeel</th><th>Eenheid</th><th>Kostprijs</th><th>Verkoopprijs</th><th>Status</th></tr></thead><tbody>'+cs.map(c=>'<tr><td>'+esc(c.component)+'</td><td>'+esc(c.unit)+'</td><td>'+money(c.cost)+'</td><td>'+money(c.sale)+'</td><td>'+esc(c.status||"")+'</td></tr>').join("")+'</tbody></table></div><small class="t2-muted">Interne kostprijzen en marges zijn uitsluitend zichtbaar in Thimo Team. Alle demo-bedragen blijven fictief totdat ze formeel zijn gevalideerd.</small>');
+}
+function documents(){
+ const docs=(S.data.documents||[]),ready=S.health?.documentStorage===true;
+ return pageHeader("DOCUMENTBEHEER","Documenten & revisies","Bronbestand, revisie, doelgroep, status en vrijgave blijven aan elkaar gekoppeld.")+(S.role==="staff"?panel("Document toevoegen",ready?'<form id="t2-document-form" class="t2-form-grid">'+field("Documentnaam","filename","","text",'required')+selectField("Doelgroep","audience",[{value:"internal",label:"Intern"},{value:"customer",label:"Klant"},{value:"supplier",label:"Leverancier"},{value:"all",label:"Alle partijen"}],"internal")+selectField("Status","status",["Concept","Ter beoordeling","Goedgekeurd","Vrijgegeven"].map(x=>({value:x,label:x})),"Concept")+'<div class="t2-form-wide"><input type="file" name="file" required></div><div class="t2-form-wide t2-form-end">'+button("Bestand veilig opslaan","upload-document","primary",'type="submit"')+'</div></form>':'<div class="t2-warning"><b>Beveiligde bestandskluis niet geconfigureerd.</b><p>De Cloudflare R2-binding DOCUMENTS ontbreekt. Daarom is upload/download hier bewust uitgeschakeld. Een bestandsnaam of browsercache wordt niet als centrale opslag gepresenteerd.</p></div>'):"") +panel("Projectdocumenten",docs.length?'<div class="t2-record-list">'+docs.map(d=>'<div class="t2-list-item"><div><b>'+esc(d.name||d.filename)+'</b><small>'+esc(d.version||"")+' · '+esc(d.audience||"")+' · '+date(d.createdAt||d.uploadedAt)+'</small></div>'+tag(d.status||"Concept",["Vrijgegeven","Goedgekeurd"].includes(d.status)?"success":"warning")+'</div>').join("")+'</div>':empty("Geen documenten beschikbaar","Er zijn nog geen documenten gekoppeld aan deze projectstand."));
+}
+function questions(){
+ const qs=(S.data.questions||[]).filter(q=>S.role==="staff"||S.role==="supplier"||q.projectId===S.projectId);
+ return pageHeader("VRAAGSTUKKEN","Vragen, afwijkingen & antwoorden","Een vraag is pas gesloten nadat het antwoord is verwerkt en gecontroleerd.")+panel("Nieuw vraagstuk",'<form id="t2-question-form" class="t2-form-grid">'+field("Onderwerp","title","","text",'required')+selectField("Type","kind",["Vraag","Technische afwijking","Informatie ontbreekt","Wijzigingsverzoek","Leveringsmelding"].map(x=>({value:x,label:x})),"Vraag")+textarea("Toelichting","body","",3)+'<div class="t2-form-wide t2-form-end">'+button("Vraagstuk indienen","create-question","primary",'type="submit"')+'</div></form>')+panel("Open vraagstukken",qs.slice().reverse().map(q=>'<article class="t2-question"><div class="t2-question-head"><b>'+esc(q.title)+'</b>'+tag(q.status||"Open",q.blocking?"danger":"warning")+'</div><p>'+esc(q.body||"")+'</p><small>'+esc(q.source||"")+' · '+date(q.createdAt)+'</small>'+(S.role==="staff"?'<form data-answer-question="'+esc(q.id)+'" class="t2-answer-form">'+textarea("Intern antwoord / klantantwoord","answer",q.answer||q.publicAnswer||"",2)+selectField("Zichtbaarheid","visibility",[{value:"internal",label:"Intern"},{value:"customer",label:"Klant"},{value:"supplier",label:"Leverancier"}],q.visibility||"internal")+selectField("Status","status",["Open","In behandeling","Ter besluitvorming","Besloten","Verwerkt","Gecontroleerd","Gesloten"].map(x=>({value:x,label:x})),q.status||"Open")+'<button class="t2-btn tiny ghost" type="submit">Antwoord en status opslaan</button></form>':q.publicAnswer?'<div class="t2-answer"><b>Antwoord Thimo365</b><p>'+esc(q.publicAnswer)+'</p></div>':"")+'</article>').join("")||empty("Geen vraagstukken","Nieuwe vragen en afwijkingen verschijnen hier met een eigenaar en status."));
+}
+function decisions(){
+ const ds=(S.data.decisions||[]).filter(d=>S.role==="staff"||d.visibility==="customer");
+ return pageHeader("BESLUITVORMING","Besluiten & vrijgaven","Een besluit, de verwerking ervan en de controle op de nieuwe projectstand zijn afzonderlijke stappen.")+panel("Besluitenregister",ds.slice().reverse().map(d=>'<div class="t2-list-item"><div><b>'+esc(d.title)+'</b><small>'+esc(d.text||"")+' · '+esc(d.owner||"")+' · '+date(d.createdAt)+'</small></div>'+tag(d.status||"Concept",d.status==="Goedgekeurd"?"success":"warning")+'</div>').join("")||empty("Nog geen besluiten","Besluiten worden hier vastgelegd met beslisser, bevoegdheid en gevolgen."));
+}
+function agentPage(){
+ const agent=AGENTS.find(a=>a.id===S.agent)||AGENTS[0],messages=S.chat||[];
+ return pageHeader("THIMO INTELLIGENCE","AI-regie met zes specialismen","AI ondersteunt en verklaart. Software valideert. Bevoegde mensen beoordelen en geven vrij.")+'<div class="t2-agent-layout"><aside class="t2-agent-menu">'+AGENTS.map(a=>'<button data-agent="'+a.id+'" class="'+(a.id===S.agent?"active":"")+'"><span>'+a.icon+'</span><b>'+a.name+'</b><small>'+a.desc+'</small></button>').join("")+'</aside><section class="t2-agent-chat"><header><div><b>'+agent.name+'</b><small>'+agent.desc+'</small></div>'+tag("Brongebonden ondersteuning","blue")+'</header><div id="t2-chat-log" class="t2-chat-log">'+(messages.length?messages.map(m=>'<div class="t2-chat-bubble '+(m.role==="assistant"?"assistant":"user")+'">'+esc(m.content)+'</div>').join(""):'<div class="t2-chat-welcome"><b>Waarmee kan ik helpen?</b><p>Ik gebruik de gegevens die binnen uw rol en project beschikbaar zijn. Ontbrekende informatie benoem ik expliciet.</p></div>')+'</div><form id="t2-chat-form" class="t2-chat-compose"><textarea name="message" rows="2" placeholder="Stel uw vraag aan '+agent.name+'…" required></textarea><button class="t2-btn primary" type="submit">Verstuur ↑</button></form></section></div>';
+}
+function work(){
+ const tasks=S.data.tasks||[];
+ return pageHeader("MIJN OPDRACHTEN","Leverancierswerkpakket","Uw toegewezen scope, eisen, bronrevisies, deadlines en retourinformatie.")+panel("Toegewezen opdrachten",tasks.map(t=>'<article class="t2-work-card"><div class="t2-question-head"><b>'+esc(t.title)+'</b>'+tag(t.status||"Open",t.status==="Afgerond"?"success":"warning")+'</div><p>'+esc(t.scope||t.description||"")+'</p><div class="t2-work-meta"><span>Deadline · '+date(t.due)+'</span><span>Fase · '+esc(phaseName(t.phase))+'</span></div><form data-supplier-task="'+esc(t.id)+'">'+selectField("Voortgang","status",["Nog niet gestart","In uitvoering","Ter beoordeling","Afgerond"].map(x=>({value:x,label:x})),t.status||"Nog niet gestart")+'<button class="t2-btn tiny ghost" type="submit">Voortgang bijwerken</button></form></article>').join("")||empty("Geen opdrachten toegewezen","Thimo Team heeft nog geen werkpakket aan uw leveranciersaccount gekoppeld."));
+}
+function deliveries(){
+ const ds=S.data.deliveries||[],tasks=S.data.tasks||[];
+ return pageHeader("LOGISTIEK","Leveringen & retourmeldingen","Leveringen zijn gekoppeld aan een specifieke opdracht, leverancier, project en ontvangstmoment.")+panel("Levering aanmelden",'<form id="t2-delivery-form" class="t2-form-grid">'+selectField("Opdracht","taskId",tasks.map(t=>({value:t.id,label:t.title})),tasks[0]?.id)+field("Onderdeel / zending","item","","text",'required')+field("Referentie / pakbon","reference","")+field("Verwachte datum","date","","date")+textarea("Opmerking / afwijking","note","",2)+'<div class="t2-form-wide t2-form-end">'+button("Levering aanmelden","create-delivery","primary",'type="submit"')+'</div></form>')+panel("Leveringsoverzicht",ds.slice().reverse().map(d=>'<div class="t2-list-item"><div><b>'+esc(d.item||d.reference||"Levering")+'</b><small>'+date(d.date)+' · '+esc(d.reference||"")+'</small></div>'+tag(d.status||"Aangemeld")+'</div>').join("")||empty("Geen leveringen","Aangemelde en geplande leveringen verschijnen hier."));
+}
+function audit(){
+ const events=(S.data.projectEvents||[]).filter(e=>!S.projectId||e.projectId===S.projectId).slice().reverse();
+ return pageHeader("HERLEIDBAARHEID","Audit & projecthistorie","Wie deed wat, wanneer, op basis van welke versie en met welk gevolg.")+panel("Projectlogboek",events.map(e=>'<div class="t2-activity"><i></i><div><b>'+esc(e.title)+'</b><p>'+esc(e.detail||"")+'</p><small>'+date(e.createdAt)+' · '+esc(e.actor||"")+' · '+esc(e.type||"")+'</small></div></div>').join("")||empty("Nog geen historie","Mutaties en besluiten verschijnen hier chronologisch."));
+}
+function renderContent(){
+ const pages={overview,intake,portfolio,cockpit,planning,objects,delta,suppliers,passport,flex,compiler,products,documents,questions,decisions,agent:agentPage,agents:agentPage,work,deliveries,audit};
+ const root=$("#t2-content");if(!root)return;
+ root.innerHTML=(pages[S.page]||overview)();
+ if(S.page==="delta"&&S.ifcData)mountViewer();
+ if(S.page==="objects")wireObjectSearch();
+}
+function render(){
+ if(!S.token){$("#app").innerHTML=login();return}
+ $("#app").innerHTML=shell();renderContent();
+}
+async function boot(){
+ try{S.health=await request("/api/health");}catch(e){S.health={error:e.message};}
+ if(S.health?.demo){try{S.options=await request("/api/access-options")}catch(e){S.notice=e.message}}
+ render();
+}
+async function signIn(form){
+ const fd=new FormData(form),role=String(fd.get("role")),body={role,projectId:String(fd.get("projectId")||""),supplierId:String(fd.get("supplierId")||""),accessCode:String(fd.get("accessCode")||"")};
+ if(role==="client"&&!body.projectId)throw new Error("Kies een project.");
+ if(role==="supplier"&&!body.supplierId)throw new Error("Kies een leveranciersaccount.");
+ const auth=await request("/api/auth","POST",body);S.token=auth.token;S.role=role;S.projectId=body.projectId;S.supplierId=body.supplierId;
+ await refresh();
+ if(role==="staff"&&!S.projectId)S.projectId=S.data.projects?.[0]?.id||"";
+ if(role==="supplier")S.projectId=S.data.projects?.[0]?.id||"";
+ if(role==="client")S.projectId=S.data.projects?.[0]?.id||body.projectId;
+ S.page=role==="staff"?"portfolio":"overview";S.chat=[];render();toast("Verbonden met de centrale Thimo365-projectdatabase.","success");
+}
+async function switchProject(id){S.projectId=id;await refresh();S.ifcData=null;S.delta=null;renderContent()}
+async function signOut(){S.token="";S.data=null;S.role=null;S.chat=[];S.ifcData=null;if(S.viewer){S.viewer.dispose();S.viewer=null}render()}
+async function submitProject(form){
+ const fd=new FormData(form),p=currentProject();const next={...p,name:String(fd.get("name")||p.name),location:String(fd.get("location")||""),moduleId:String(fd.get("moduleId")||p.moduleId),unitCount:Number(fd.get("unitCount")),floorCount:Number(fd.get("floorCount")),target:String(fd.get("target")||""),planning:String(fd.get("planning")||""),budget:String(fd.get("budget")||""),proposal:String(fd.get("proposal")||p.proposal||"")};
+ await save("projects",next);await refresh();toast("Projectuitgangspunten opgeslagen. Wijzigingen wachten waar nodig op beoordeling.","success");renderContent();
+}
+async function createProject(form){
+ const fd=new FormData(form),p={id:uid("project"),customerId:String(fd.get("customerId")||""),name:String(fd.get("name")||""),code:String(fd.get("code")||""),unitCount:Number(fd.get("unitCount")||1),floorCount:1,phase:0,status:"Intake",moduleId:S.data.products?.[0]?.id||"",location:String(fd.get("location")||""),layout:{},createdAt:new Date().toISOString()};
+ await save("projects",p);await refresh();S.projectId=p.id;S.page="cockpit";renderContent();toast("Nieuw project aangemaakt.","success");
+}
+async function createTask(form){
+ const fd=new FormData(form),task={id:uid("task"),projectId:S.projectId,title:String(fd.get("title")||""),owner:String(fd.get("owner")||""),supplierId:String(fd.get("supplierId")||""),phase:Number(fd.get("phase")||0),priority:String(fd.get("priority")||"Normaal"),due:String(fd.get("due")||""),scope:String(fd.get("scope")||""),status:"Nog niet gestart",createdAt:new Date().toISOString()};
+ await save("tasks",task);await refresh();renderContent();toast("Taak toegevoegd aan de centrale planning.","success");
+}
+async function createSupplierTask(form){
+ const fd=new FormData(form),s=(S.data.suppliers||[]).find(x=>x.id===String(fd.get("supplierId")));
+ const task={id:uid("task"),projectId:S.projectId,supplierId:s?.id||"",supplierName:s?.name||"",title:String(fd.get("title")||""),phase:Number(fd.get("phase")||0),due:String(fd.get("due")||""),scope:String(fd.get("scope")||""),priority:"Normaal",status:"Nog niet gestart",owner:s?.name||"Leverancier",createdAt:new Date().toISOString()};
+ if(!task.supplierId)throw new Error("Kies een leverancier.");await save("tasks",task);await refresh();renderContent();toast("Leveranciersopdracht aangemaakt.","success");
+}
+async function createQuestion(form){
+ const fd=new FormData(form),q={id:uid("question"),projectId:S.projectId,title:String(fd.get("title")||""),kind:String(fd.get("kind")||"Vraag"),body:String(fd.get("body")||""),source:S.role,status:"Open",visibility:S.role==="client"?"customer":S.role==="supplier"?"supplier":"internal",blocking:false,createdAt:new Date().toISOString()};
+ await save("questions",q);await refresh();renderContent();toast("Vraagstuk geregistreerd.","success");
+}
+async function answerQuestion(form){
+ const id=form.dataset.answerQuestion,q=(S.data.questions||[]).find(x=>x.id===id);if(!q)return;
+ const fd=new FormData(form);const answer=String(fd.get("answer")||"");const next={...q,answer,publicAnswer:String(fd.get("visibility"))==="customer"?answer:q.publicAnswer,visibility:String(fd.get("visibility")),status:String(fd.get("status")),updatedAt:new Date().toISOString()};
+ await save("questions",next);await refresh();renderContent();toast("Vraagstuk bijgewerkt.","success");
+}
+async function saveTaskStatus(form){
+ const id=form.dataset.supplierTask,t=(S.data.tasks||[]).find(x=>x.id===id);if(!t)return;
+ const fd=new FormData(form);await save("tasks",{...t,status:String(fd.get("status")),updatedAt:new Date().toISOString()});await refresh();renderContent();toast("Voortgang bijgewerkt.","success");
+}
+async function saveSupplierPassport(form){
+ const fd=new FormData(form),old=currentSupplier()||{};const keys=["name","contactName","email","phone","specialism","capacity","leadTime","manufacturingLimits","tolerances","fileFormats","certifications","sustainability","deliveryInfo"];
+ const next={...old,id:S.supplierId||old.id};for(const k of keys)if(fd.has(k))next[k]=String(fd.get(k)||"");
+ if(S.role==="supplier"){next.passportStatus="Leverancier bevestigd";next.passportConfirmedAt=new Date().toISOString()}
+ next.profileUpdatedAt=new Date().toISOString();await save("suppliers",next);await refresh();renderContent();toast(S.role==="supplier"?"Paspoort bevestigd en ter beoordeling aangeboden.":"Paspoort bijgewerkt.","success");
+}
+async function validatePassport(){
+ const s=currentSupplier();if(!s)throw new Error("Geen leverancier geselecteerd.");
+ const status=$('select[name="passportStatus"]')?.value||"Concept";
+ await save("suppliers",{...s,passportStatus:status,passportApprovedAt:status==="Gevalideerd"?new Date().toISOString():null,passportReviewedBy:"Thimo Team",passportReviewedAt:new Date().toISOString()});await refresh();renderContent();toast("Paspoortstatus bijgewerkt.","success");
+}
+async function createDelivery(form){
+ const fd=new FormData(form),task=(S.data.tasks||[]).find(x=>x.id===String(fd.get("taskId")));if(!task)throw new Error("Kies een geldige opdracht.");
+ const d={id:uid("delivery"),projectId:task.projectId,taskId:task.id,supplierId:S.supplierId||task.supplierId,item:String(fd.get("item")||""),reference:String(fd.get("reference")||""),date:String(fd.get("date")||""),note:String(fd.get("note")||""),status:"Aangemeld",visibility:"internal",createdAt:new Date().toISOString()};
+ await save("deliveries",d);await refresh();renderContent();toast("Levering aangemeld; ontvangstbevestiging volgt door Thimo Team.","success");
+}
+async function createPhaseCheck(form){
+ const fd=new FormData(form),r={id:uid("phasecheck"),projectId:S.projectId,phase:Number(currentProject()?.phase)||0,title:String(fd.get("title")||""),result:String(fd.get("result")||""),evidence:String(fd.get("evidence")||""),createdAt:new Date().toISOString(),createdBy:"staff"};
+ await save("phaseChecks",r);await refresh();renderContent();toast("Fasecontrole geregistreerd.");
+}
+async function releasePhase(){
+ const p=currentProject(),phase=Number(p.phase)||0,checks=(S.data.phaseChecks||[]).filter(x=>x.projectId===S.projectId&&Number(x.phase)===phase),openQuestions=(S.data.questions||[]).filter(q=>q.projectId===S.projectId&&q.blocking&&!["Gesloten","Verwerkt"].includes(q.status)),openCritical=projectTasks().filter(t=>["Kritiek","Hoog"].includes(t.priority)&&t.status!=="Afgerond");
+ const failed=checks.filter(x=>x.result!=="Voldoet"&&x.result!=="N.v.t. · gemotiveerd");
+ if(!checks.length||failed.length||openQuestions.length||openCritical.length)throw new Error("Fasevrijgave geblokkeerd: registreer eerst de vereiste controles en los open blokkades/kritieke taken op.");
+ if(!confirm("Bevestig dat de fase-informatie, specialistische beoordelingen en bevoegdheden buiten deze checklist zijn gecontroleerd. Dit legt een formeel fasebesluit vast."))return;
+ const r={id:uid("release"),projectId:S.projectId,phase,phaseName:phaseName(phase),status:"Vrijgegeven",visibility:"internal",checks:checks.map(x=>x.id),approvedBy:"Thimo Team",approvedAt:new Date().toISOString(),sourceRevision:(S.data.bimModels||[]).slice(-1)[0]?.revision||"Niet gekoppeld"};
+ await save("phaseReleases",r);await save("projects",{...p,phase:Math.min(5,phase+1),status:"Fase "+(phase+1)+" vrijgegeven"});await refresh();renderContent();toast("Fasebesluit geregistreerd. De volgende fase is geopend.","success");
+}
+async function saveFlex(){
+ const sels=$$("[data-flex-property]"),map=new Map();for(const el of sels){const name=el.dataset.flexProperty,stage=Number(el.dataset.stage);if(!map.has(name))map.set(name,Array(6).fill("Open"));map.get(name)[stage]=el.value}
+ for(const [property,stages] of map){const old=(S.data.flexRules||[]).find(x=>x.projectId===S.projectId&&x.property===property);await save("flexRules",{...(old||{}),id:old?.id||uid("flex"),projectId:S.projectId,property,stages,updatedAt:new Date().toISOString(),updatedBy:"staff"})}
+ await refresh();renderContent();toast("Flex Engine-beslisvensters opgeslagen.","success");
+}
+async function compareIfc(file){
+ if(!file)return;if(S.viewer){S.viewer.dispose();S.viewer=null}S.ifcFile=file;
+ const status=$("#t2-ifc-status");if(status)status.textContent="IFC-bestand wordt ingelezen…";
+ try{
+  const parsed=await importIfcFile(file,msg=>{if(status)status.textContent=msg});
+  S.ifcData=parsed;
+  const old=await request("/api/objects?projectId="+encodeURIComponent(S.projectId));
+  const base=(old.objects||[]).map(o=>({objectId:o.objectId,globalId:o.globalId,ifcType:o.ifcType,name:o.name,discipline:o.discipline,storey:o.storey,properties:o.properties||{}}));
+  const next=parsed.objects.map(o=>({objectId:o.globalId||o.objectId,globalId:o.globalId||o.objectId,ifcType:o.ifcType,name:o.name,discipline:"Onbekend",storey:o.properties?.CompositionType||"",properties:{...o.properties,...o.propertySets}}));
+  const label=prompt("Naam van deze IFC-revisie:",file.name.replace(/\.ifc$/i,""))||file.name;
+  const r=await request("/api/delta/compare","POST",{projectId:S.projectId,base,proposed:next,label,baseRevision:base.length?"Geaccepteerde modelstand":"Eerste import",proposedRevision:label});
+  S.delta=r.report;await refresh();renderContent();
+  if(status)status.textContent="IFC-data ingelezen · "+parsed.schema+" · "+parsed.objectCount+" objecten · revisievergelijking gereed. De nieuwe modelstand is nog niet geaccepteerd.";
+  toast("IFC ingelezen en vergeleken. Beoordeel de verschillen voordat u de modelstand accepteert.","success");
+ }catch(e){if(status)status.textContent="IFC-import mislukt: "+e.message;toast(e.message,"error")}
+}
+async function mountViewer(){
+ const node=$("#t2-ifc-viewer");if(!node||!S.ifcFile)return;
+ try{if(S.viewer)S.viewer.dispose();S.viewer=await renderIfcViewer(node,S.ifcFile,info=>{S.selectedObject=info;const el=$("#t2-object-detail");if(el)el.textContent=info.name+" · "+info.ifcType+" · "+info.globalId;},msg=>{const el=$("#t2-ifc-status");if(el)el.textContent=msg})}catch(e){node.innerHTML='<div class="t2-warning">3D-weergave kon niet worden opgebouwd: '+esc(e.message)+'. De IFC-data-import en objectlijst zijn afzonderlijk beschikbaar.</div>'}
+}
+async function acceptDelta(id){
+ const report=(S.data.deltaReports||[]).find(x=>x.id===id)||S.delta;if(!report)throw new Error("Geen revisierapport geselecteerd.");
+ if(!confirm("Accepteer deze revisie als nieuwe modelstand? Dit is geen technische goedkeuring en geen productievrijgave."))return;
+ await request("/api/delta/accept","POST",{reportId:id,note:"Handmatig beoordeeld door Thimo Team"});
+ await refresh();S.delta=null;renderContent();toast("Nieuwe IFC-modelstand vastgelegd. Technische en productie-vrijgave blijven afzonderlijk.","success");
+}
+async function compilePackage(form){
+ const fd=new FormData(form),selected=fd.getAll("objects"),objs=(S.data.objects||[]).filter(o=>o.projectId===S.projectId&&selected.includes(o.objectId));
+ const supplier=(S.data.suppliers||[]).find(x=>x.id===String(fd.get("supplierId"))),issues=(S.data.bimIssues||[]).filter(x=>x.projectId===S.projectId&&!["Gesloten","Opgelost"].includes(x.status));
+ const manifest={id:uid("package"),projectId:S.projectId,projectName:currentProject()?.name,supplierId:supplier?.id||"",supplierName:supplier?.name||"",discipline:String(fd.get("discipline")||""),packageName:String(fd.get("packageName")||""),sourceRevision:String(fd.get("revision")||""),createdAt:new Date().toISOString(),createdBy:"Thimo Team",status:"Concept · menselijke vrijgave vereist",objects:objs.map(o=>({thimoId:o.objectId,globalId:o.globalId,ifcType:o.ifcType,name:o.name,properties:o.properties})),checks:{ids:fd.get("ids")==="on",bcf:fd.get("bcf")==="on",supplierPassport:fd.get("passport")==="on",productionEngineering:fd.get("engineering")==="on",openBcfIssues:issues.length},notes:String(fd.get("notes")||""),productionOutputGenerated:false,releaseAllowed:false};
+ await save("bimModels",{id:manifest.id,projectId:S.projectId,name:manifest.packageName,revision:manifest.sourceRevision,kind:"Thimo Compiler manifest",status:manifest.status,supplierId:manifest.supplierId,createdAt:manifest.createdAt,manifest});
+ const blob=new Blob([JSON.stringify(manifest,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="thimo365-"+manifest.id+".json";a.click();URL.revokeObjectURL(url);
+ await refresh();const out=$("#t2-compile-result");if(out)out.innerHTML='<div class="t2-success"><b>Conceptmanifest aangemaakt.</b><p>'+objs.length+' objecten · '+esc(supplier?.name||"Geen leverancier")+' · '+(issues.length?'BCF-issues moeten worden verwerkt':'Geen open BCF-issues gevonden')+'</p><small>Geen machinebestand en geen productievrijgave. De bevoegde engineer en Thimo Team moeten het pakket beoordelen.</small></div>';toast("Conceptmanifest aangemaakt en als JSON geëxporteerd.","success");
+}
+async function uploadDocument(form){
+ const fd=new FormData(form),file=fd.get("file");if(!(file instanceof File)||!file.size)throw new Error("Kies een bestand.");
+ if(file.size>8*1024*1024)throw new Error("Maximale bestandsgrootte is 8 MB.");
+ const b64=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(String(r.result).split(",")[1]);r.onerror=()=>reject(new Error("Bestand kon niet worden gelezen."));r.readAsDataURL(file)});
+ const uploaded=await request("/api/documents","POST",{projectId:S.projectId,filename:String(fd.get("filename")||file.name),contentType:file.type||"application/octet-stream",contentBase64:b64,audience:String(fd.get("audience")),status:String(fd.get("status"))});
+ const doc={...uploaded.document,name:uploaded.document.filename,version:"1",createdAt:uploaded.document.uploadedAt};await save("documents",doc);await refresh();renderContent();toast("Document veilig in de projectkluis opgeslagen.","success");
+}
+async function sendAgent(form){
+ const fd=new FormData(form),text=String(fd.get("message")||"").trim();if(!text)return;
+ S.chat.push({role:"user",content:text});renderContent();const agent=AGENTS.find(a=>a.id===S.agent)||AGENTS[0];
+ const prompt="Focusrol: "+agent.name+". Taak: "+agent.desc+" Werk vanuit de actuele projectdata. Benoem feiten, aannames, ontbrekende gegevens en vervolgacties. Neem geen technische, contractuele of productievrijgavebesluiten.";
+ try{
+  const r=await request("/api/chat","POST",{mode:S.role==="client"?"client":S.role==="supplier"?"supplier":"staff",projectId:S.projectId,supplierId:S.supplierId,messages:[{role:"user",content:prompt},{role:"user",content:text},...S.chat.slice(-10)]});
+  const answer=r.answer||"Ik kon geen antwoord opstellen.";S.chat.push({role:"assistant",content:answer});
+  if(r.question){const q={id:uid("question"),projectId:S.projectId,title:r.question.title,body:r.question.body,source:S.role,status:"Open",visibility:S.role==="client"?"customer":S.role==="supplier"?"supplier":"internal",blocking:!!r.question.blocking,createdAt:new Date().toISOString()};await save("questions",q)}
+  const convo={id:"conversation-"+S.role+"-"+S.projectId+"-"+(S.supplierId||"none"),projectId:S.projectId,agentRole:S.role, supplierId:S.supplierId||undefined,messages:S.chat.slice(-20),updatedAt:new Date().toISOString()};
+  await save("agentConversations",convo);await refresh();renderContent();
+ }catch(e){S.chat.push({role:"assistant",content:"De AI-service is op dit moment niet beschikbaar: "+e.message});renderContent();toast(e.message,"error")}
+}
+function wireObjectSearch(){const i=$("#t2-object-search");if(i)i.oninput=()=>{const q=i.value.toLowerCase();$$(".t2-object-row").forEach(x=>x.hidden=!x.textContent.toLowerCase().includes(q))}}
+function editTask(id){
+ const t=(S.data.tasks||[]).find(x=>x.id===id);if(!t)return;
+ const title=prompt("Taaknaam",t.title);if(title===null)return;
+ const status=prompt("Status (Nog niet gestart / In uitvoering / Ter beoordeling / Afgerond)",t.status||"Nog niet gestart");if(status===null)return;
+ const due=prompt("Deadline (YYYY-MM-DD)",t.due||"");if(due===null)return;
+ save("tasks",{...t,title,status,due,updatedAt:new Date().toISOString()}).then(async()=>{await refresh();renderContent();toast("Taak bijgewerkt.")}).catch(e=>toast(e.message,"error"));
+}
+function bindDragDrop(){
+ let dragged=null;$$(".t2-task-card").forEach(el=>{el.addEventListener("dragstart",()=>{dragged=el.dataset.task})});
+ $$(".t2-lane").forEach(l=>{l.addEventListener("dragover",e=>e.preventDefault());l.addEventListener("drop",async e=>{e.preventDefault();if(!dragged)return;const t=(S.data.tasks||[]).find(x=>x.id===dragged);if(!t)return;try{await save("tasks",{...t,status:l.dataset.lane,updatedAt:new Date().toISOString()});await refresh();renderContent();toast("Planning bijgewerkt.")}catch(err){toast(err.message,"error")}dragged=null})});
+}
+document.addEventListener("change",e=>{
+ if(e.target.name==="role"){const form=$("#t2-login-form");if(form){const role=e.target.value;$("#t2-access-fields").innerHTML=loginAccessFields(role,S.health?.demo,S.options.projects,S.options.suppliers);}}
+ if(e.target.id==="t2-project-select")switchProject(e.target.value).catch(err=>toast(err.message,"error"));
+ if(e.target.id==="t2-ifc-file"&&e.target.files?.[0])compareIfc(e.target.files[0]);
+});
+document.addEventListener("submit",async e=>{
+ const f=e.target;if(!f.matches("form"))return;e.preventDefault();
+ try{
+  if(f.id==="t2-login-form")await signIn(f);
+  else if(f.id==="t2-project-form")await submitProject(f);
+  else if(f.id==="t2-new-project")await createProject(f);
+  else if(f.id==="t2-task-form")await createTask(f);
+  else if(f.id==="t2-supplier-task")await createSupplierTask(f);
+  else if(f.id==="t2-question-form")await createQuestion(f);
+  else if(f.id==="t2-passport-form")await saveSupplierPassport(f);
+  else if(f.id==="t2-delivery-form")await createDelivery(f);
+  else if(f.id==="t2-phase-check")await createPhaseCheck(f);
+  else if(f.id==="t2-compile-form")await compilePackage(f);
+  else if(f.id==="t2-document-form")await uploadDocument(f);
+  else if(f.id==="t2-chat-form")await sendAgent(f);
+  else if(f.dataset.answerQuestion)await answerQuestion(f);
+  else if(f.dataset.supplierTask)await saveTaskStatus(f);
+  else if(f.dataset.productForm){const id=f.dataset.productForm,p=(S.data.products||[]).find(x=>x.id===id);if(p){const fd=new FormData(f);await save("products",{...p,description:String(fd.get("description")||""),lengthM:Number(fd.get("lengthM"))||null,widthM:Number(fd.get("widthM"))||null,updatedAt:new Date().toISOString()});await refresh();toast("Productgegevens opgeslagen.")}}
+ }catch(err){toast(err.message,"error")}
+});
+document.addEventListener("click",async e=>{
+ const b=e.target.closest("[data-action],[data-page],[data-agent],[data-project],[data-edit-task],[data-object]");if(!b)return;
+ try{
+  if(b.dataset.page){S.page=b.dataset.page;if(S.page==="agent"||S.page==="agents")S.chat=[];renderContent();if(S.page==="planning")bindDragDrop()}
+  else if(b.dataset.agent){S.agent=b.dataset.agent;S.page="agent";renderContent()}
+  else if(b.dataset.project){S.projectId=b.dataset.project;await refresh();S.page="cockpit";renderContent()}
+  else if(b.dataset.editTask)editTask(b.dataset.editTask);
+  else if(b.dataset.object){const o=(S.data.objects||[]).find(x=>x.projectId===S.projectId&&(x.objectId===b.dataset.object||x.globalId===b.dataset.object));if(o){const d=$("#t2-object-detail");if(d)d.textContent=JSON.stringify(o,null,2)}}
+  else switch(b.dataset.action){
+   case"logout":await signOut();break;
+   case"goto-questions":S.page="questions";renderContent();break;
+   case"goto-intake":S.page="intake";renderContent();break;
+   case"goto-project":S.page="intake";renderContent();break;
+   case"goto-delta":S.page="delta";renderContent();break;
+   case"save-flex":await saveFlex();break;
+   case"validate-passport":await validatePassport();break;
+   case"release-phase":await releasePhase();break;
+   case"accept-delta":await acceptDelta(b.dataset.report);break;
+   case"compile":{const f=$("#t2-compile-form");if(f)await compilePackage(f);break}
+  }
+ }catch(err){toast(err.message,"error")}
+});
+document.addEventListener("change",e=>{
+ if(e.target.matches("[data-flex-property]"))e.target.dataset.changed="true";
+});
+window.addEventListener("dragend",()=>{});
+const originalRenderContent=renderContent;
+renderContent=function(){originalRenderContent();if(S.page==="planning")bindDragDrop()};
+boot();
