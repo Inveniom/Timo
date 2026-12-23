@@ -46,6 +46,12 @@ test("Thimo365 v2 uses the real Worker for all three portals and renders IFC mes
   await expect(page.locator("#t2-ifc-viewer canvas")).toBeVisible({timeout:180000});
   await expect(page.locator(".ifc-viewer-loading")).toContainText("geometrische onderdelen",{timeout:180000});
   await expect(page.locator("#t2-delta-report")).toContainText("menselijke beoordeling vereist");
+  const idsXml='<?xml version="1.0" encoding="UTF-8"?><ids xmlns="http://standards.buildingsmart.org/IDS"><info><title>Acceptance IDS</title></info><specifications><specification name="Wall name"><applicability><entity><name><simpleValue>IFCWALL</simpleValue></name></entity></applicability><requirements><attribute><name><simpleValue>Name</simpleValue></name><value><simpleValue>Test wall</simpleValue></value></attribute></requirements></specification></specifications></ids>';
+  await page.locator("#t2-ids-file").setInputFiles({name:"acceptance.ids",mimeType:"application/xml",buffer:Buffer.from(idsXml)});
+  await expect(page.locator("#t2-ids-status")).toContainText("Acceptance IDS");
+  await page.locator('[data-action="validate-ids"]').click();
+  await expect(page.locator("#t2-content")).toContainText("IDS-regels");
+
   await page.locator('[data-action="accept-delta"]').click();
   await expect(page.locator("#t2-delta-report")).toContainText("Geaccepteerd als modelstand");
   await page.locator('[data-page="objects"]').click();
