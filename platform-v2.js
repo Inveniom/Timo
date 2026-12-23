@@ -32,7 +32,7 @@ const DEFAULT_FLEX=[
  ["Losse inrichting",["Open","Open","Open","Open","Open","Open"]]
 ];
 async function request(path,method="GET",body){
- const res=await fetch(API+path,{method,headers:{"Content-Type":"application/json",...(S.token?{Authorization:"Bearer "+S.token}:{})},body:body===undefined?undefined:JSON.stringify(body)});
+ const res=await fetch(API+path,{method,headers:{"Content-Type":"application/json",...(S.health?.demo?{"X-Thimo-Database":"demo"}:{}),...(S.token?{Authorization:"Bearer "+S.token}:{})},body:body===undefined?undefined:JSON.stringify(body)});
  const json=await res.json().catch(()=>({error:"De server gaf geen geldige JSON terug."}));
  if(!res.ok)throw new Error(json.error||("Serverfout "+res.status));
  return json;
