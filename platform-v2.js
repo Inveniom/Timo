@@ -69,7 +69,7 @@ function shell(){
  const p=currentProject();
  return '<div class="t2-shell"><aside class="t2-sidebar"><div class="t2-brand"><div class="t2-mark">t</div><div><b>thimo365</b><small>SUPPLY CHAIN INTELLIGENCE</small></div></div><div class="t2-side-context"><span class="t2-eyebrow">WERKRUIMTE</span><b>'+roleName+'</b><small>'+(S.health?.demo?"Demo · fictieve gegevens":"Beveiligde sessie")+'</small></div><nav class="t2-nav">'+nav.map(n=>'<button data-page="'+n[0]+'" class="'+(S.page===n[0]?"active":"")+'"><span>'+navIcon(n[0])+'</span>'+n[1]+'</button>').join("")+'</nav><div class="t2-side-bottom"><div class="t2-connection"><i></i><span>Database verbonden</span></div><button data-action="logout" class="t2-logout">↗ Afmelden / omgeving wisselen</button></div></aside><main class="t2-main"><header class="t2-topbar"><div><span class="t2-eyebrow">'+roleName.toUpperCase()+'</span><b>'+(p?esc(p.name):"Projectoverzicht")+'</b></div><div class="t2-top-actions">'+((S.role==="staff"||S.role==="supplier")&&S.data.projects?.length?'<select id="t2-project-select" aria-label="Actief project">'+S.data.projects.map(x=>'<option value="'+esc(x.id)+'" '+(x.id===S.projectId?"selected":"")+'>'+esc(x.name)+'</option>').join("")+'</select>':"")+'<span class="t2-top-status">'+(S.health?.demo?"DEMO":"LIVE")+'</span></div></header><div id="t2-content" class="t2-content"></div></main><div id="t2-toast" class="t2-toast"></div></div>';
 }
-function navIcon(page){return ({overview:"⌂",intake:"⌖",questions:"?",decisions:"✓",documents:"▤",agent:"✦",portfolio:"▦",cockpit:"◫",planning:"◷",objects:"⬡",delta:"⇄",suppliers:"⌘",flex:"◈",compiler:"⇢",products:"▧",agents:"✧",audit:"≋",work:"▤",passport:"◇",deliveries:"⇥"})[page]||"·"}
+function navIcon(page){return ({overview:"⌂",intake:"⌖",design:"▧",logistics:"⇢",proposal:"▤",questions:"?",decisions:"✓",documents:"▤",agent:"✦",portfolio:"▦",cockpit:"◫",planning:"◷",objects:"⬡",delta:"⇄",suppliers:"⌘",flex:"◈",compiler:"⇢",products:"▧",agents:"✧",audit:"≋",work:"▤",passport:"◇",deliveries:"⇥"})[page]||"·"}
 function pageHeader(kicker,title,sub,actions=""){return '<div class="t2-page-head"><div><div class="t2-eyebrow">'+kicker+'</div><h1>'+title+'</h1><p>'+sub+'</p></div><div class="t2-page-actions">'+actions+'</div></div>'}
 function overview(){
  const p=currentProject();if(!p)return pageHeader("PROJECT","Nog geen project","Er is geen project aan deze sessie gekoppeld.")+empty("Geen project beschikbaar","Laat Thimo Team een project aanmaken of koppel uw account aan een project.");
@@ -193,7 +193,7 @@ function wireDesign(){
 }
 async function saveLayout(){
  const p=currentProject();if(!p)throw new Error("Geen project geselecteerd.");
- const terrainW=Number($("#t2-terrain-width")?.value),terrainD=Number($("#t2-terrain-depth")?.value),unitW=Number($("#t2-unit-width")?.value),unitL=Number($("#t2-unit-length")?.value),count=Number(p.unitCount)||0;
+ const terrainW=Number($("#t2-terrain-width")?.value),terrainD=Number($("#t2-terrain-depth")?.value),unitW=Number($("#t2-unit-width")?.value),unitL=Number($("#t2-unit-length")?.value);
  if([terrainW,terrainD,unitW,unitL].some(x=>!Number.isFinite(x)||x<=0))throw new Error("Vul geldige terrein- en unitafmetingen in.");
  const floorCount=Math.max(1,Number(p.floorCount)||1),floorCounts=String($("#t2-floor-counts")?.value||"").split(",").map(x=>Number(x.trim())),count=Number(p.unitCount)||0;
  if(floorCounts.length!==floorCount||floorCounts.some(x=>!Number.isInteger(x)||x<0)||floorCounts.reduce((a,x)=>a+x,0)!==count)throw new Error("De verdeling per bouwlaag moet uit "+floorCount+" gehele aantallen bestaan en exact optellen tot "+count+" units.");
@@ -233,7 +233,7 @@ async function signIn(form){
  if(role==="supplier")S.projectId=S.data.projects?.[0]?.id||"";
  const convo=(S.data.agentConversations||[]).find(x=>x.projectId===S.projectId&&x.agentRole===role&&(role!=="supplier"||x.supplierId===S.supplierId));S.chat=convo?.messages||[];
  if(role==="client")S.projectId=S.data.projects?.[0]?.id||body.projectId;
- S.page=role==="staff"?"portfolio":"overview";S.agent=role==="client"?"design":role==="supplier"?"supplier":"chain";S.chat=[];render();toast("Verbonden met de centrale Thimo365-projectdatabase.","success");
+ S.page=role==="staff"?"portfolio":"overview";S.agent=role==="client"?"design":role==="supplier"?"supplier":"chain";render();toast("Verbonden met de centrale Thimo365-projectdatabase.","success");
 }
 async function switchProject(id){S.projectId=id;await refresh();S.ifcData=null;S.delta=null;render()}
 async function signOut(){S.token="";S.data=null;S.role=null;S.chat=[];S.ifcData=null;if(S.viewer){S.viewer.dispose();S.viewer=null}render()}
