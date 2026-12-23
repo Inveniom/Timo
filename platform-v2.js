@@ -416,7 +416,7 @@ function bindDragDrop(){
   l.addEventListener("dragover",e=>{e.preventDefault();if(e.dataTransfer)e.dataTransfer.dropEffect="move"});
   l.addEventListener("drop",async e=>{
    e.preventDefault();
-   const taskId=(e.dataTransfer?.getData("text/plain")||dragged||"").trim();
+   const taskId=(dragged||e.dataTransfer?.getData("text/plain")||"").trim();
    const targetStatus=l.dataset.lane||"";
    if(!taskId||!targetStatus)return;
    const t=(S.data.tasks||[]).find(x=>x.id===taskId);
@@ -427,7 +427,6 @@ function bindDragDrop(){
     const saved=(S.data.tasks||[]).find(x=>x.id===taskId);
     if(!saved||saved.status!==targetStatus)throw new Error("De statuswijziging is niet teruggelezen uit de centrale database. De planning is niet bevestigd.");
     renderContent();
-    console.log("THIMO_PLAN_DROP_DEBUG",JSON.stringify({page:S.page,projectId:S.projectId,taskId,status:saved?.status,taskCount:(S.data.tasks||[]).length,tasks:(S.data.tasks||[]).map(x=>({id:x.id,title:x.title,status:x.status,projectId:x.projectId})),laneText:document.querySelector('.t2-lane[data-lane="'+targetStatus+'"]')?.innerText||"missing"}));
     toast("Planning bijgewerkt.","success");
    }catch(err){toast(err.message,"error")}
    dragged=null;
