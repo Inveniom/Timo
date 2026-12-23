@@ -329,7 +329,7 @@ async function acceptDelta(id){
 async function compilePackage(form){
  const fd=new FormData(form),selected=fd.getAll("objects"),objs=(S.data.objects||[]).filter(o=>o.projectId===S.projectId&&selected.includes(o.objectId));
  const supplier=(S.data.suppliers||[]).find(x=>x.id===String(fd.get("supplierId"))),issues=(S.data.bimIssues||[]).filter(x=>x.projectId===S.projectId&&!["Gesloten","Opgelost"].includes(x.status));
- const manifest={id:uid("package"),projectId:S.projectId,projectName:currentProject()?.name,supplierId:supplier?.id||"",supplierName:supplier?.name||"",discipline:String(fd.get("discipline")||""),packageName:String(fd.get("packageName")||""),sourceRevision:String(fd.get("revision")||""),createdAt:new Date().toISOString(),createdBy:"Thimo Team",status:"Concept · menselijke vrijgave vereist",objects:objs.map(o=>({thimoId:o.objectId,globalId:o.globalId,ifcType:o.ifcType,name:o.name,properties:o.properties})),checks:{ids:fd.get("ids")==="on",bcf:fd.get("bcf")==="on",supplierPassport:fd.get("passport")==="on",productionEngineering:fd.get("engineering")==="on",openBcfIssues:issues.length},notes:String(fd.get("notes")||""),productionOutputGenerated:false,releaseAllowed:false};
+ const manifest={id:uid("package"),projectId:S.projectId,projectName:currentProject()?.name,supplierId:supplier?.id||"",supplierName:supplier?.name||"",discipline:String(fd.get("discipline")||""),packageName:String(fd.get("packageName")||""),sourceRevision:String(fd.get("revision")||""),createdAt:new Date().toISOString(),createdBy:"Thimo Team",status:"Concept · menselijke vrijgave vereist",objects:objs.map(o=>({thimoId:o.objectId,globalId:o.globalId,ifcType:o.ifcType,name:o.name,properties:o.properties})),checks:{ids:!!(S.idsReport&&S.idsReport.total>0&&S.idsReport.failed===0),idsReportId:S.idsReport?.id||null,bcf:fd.get("bcf")==="on",supplierPassport:!!(supplier?.passportStatus==="Gevalideerd"),productionEngineering:fd.get("engineering")==="on",openBcfIssues:issues.length},notes:String(fd.get("notes")||""),productionOutputGenerated:false,releaseAllowed:false};
  await save("bimModels",{id:manifest.id,projectId:S.projectId,name:manifest.packageName,revision:manifest.sourceRevision,kind:"Thimo Compiler manifest",status:manifest.status,supplierId:manifest.supplierId,createdAt:manifest.createdAt,manifest});
  const blob=new Blob([JSON.stringify(manifest,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="thimo365-"+manifest.id+".json";a.click();URL.revokeObjectURL(url);
  await refresh();const out=$("#t2-compile-result");if(out)out.innerHTML='<div class="t2-success"><b>Conceptmanifest aangemaakt.</b><p>'+objs.length+' objecten · '+esc(supplier?.name||"Geen leverancier")+' · '+(issues.length?'BCF-issues moeten worden verwerkt':'Geen open BCF-issues gevonden')+'</p><small>Geen machinebestand en geen productievrijgave. De bevoegde engineer en Thimo Team moeten het pakket beoordelen.</small></div>';toast("Conceptmanifest aangemaakt en als JSON geëxporteerd.","success");
@@ -353,6 +353,30 @@ async function sendAgent(form){
   await save("agentConversations",convo);await refresh();renderContent();
  }catch(e){S.chat.push({role:"assistant",content:"De AI-service is op dit moment niet beschikbaar: "+e.message});renderContent();toast(e.message,"error")}
 }
+async function loadIdsFile(file){
+ if(!file) return;
+ try{const xml=await file.text(),profile=parseIdsXml(xml);S.idsProfile=profile;await save("bimRequirements",{id:"ids-profile-"+S.projectId,projectId:S.projectId,name:profile.name,filename:file.name,profile,updatedAt:new Date().toISOString()});await refresh();renderContent();toast("IDS-profiel ingelezen. Controleer de ondersteunde regels en bronversie.","success")}
+ catch(e){toast("IDS-import mislukt: "+e.message,"error")}
+}
+async function validateIds(){
+ if(!S.ifcData?.objects?.length)throw new Error("Importeer eerst een IFC-model in deze BIM-werkplek.");
+ if(!S.idsProfile)throw new Error("Importeer eerst een IDS-bestand.");
+ const report=validateIdsProfile(S.ifcData.objects,S.idsProfile);
+ const record={id:uid("ids-check"),projectId:S.projectId,profileName:report.profile,total:report.total,passed:report.passed,failed:report.failed,unsupported:report.unsupported,results:report.results.filter(x=>!x.passed).slice(0,100),sourceIfc:S.ifcFile?.name||"",createdAt:new Date().toISOString()};
+ S.idsReport=record;await save("bimChecks",record);await refresh();renderContent();toast("IDS-check gereed: "+report.passed+" voldoet · "+report.failed+" afwijkingen.","success");
+}
+async function loadBcfFile(file){
+ if(!file)return;
+ try{const imported=await importBcfFile(file),objects=(S.data.objects||[]).filter(x=>x.projectId===S.projectId);
+  for(const issue of imported){const guid=issue.objectId||"",linked=objects.find(o=>o.globalId===guid);await save("bimIssues",{...issue,projectId:S.projectId,ifcGlobalId:guid,objectId:linked?.objectId||"",thimoId:linked?.objectId||"",objectRefMissing:!!guid&&!linked,createdAt:new Date().toISOString()})}
+  await refresh();renderContent();toast(imported.length+" BCF-issues geïmporteerd. Controleer objectkoppelingen en eigenaarschap.","success");
+ }catch(e){toast("BCF-import mislukt: "+e.message,"error")}
+}
+async function exportBcf(){
+ const issues=(S.data.bimIssues||[]).filter(x=>x.projectId===S.projectId);
+ if(!issues.length)throw new Error("Er zijn nog geen BCF-issues voor dit project.");
+ const blob=await exportBcfFile(issues.map(x=>({...x,objectId:x.ifcGlobalId||""}))),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="thimo365-"+S.projectId+"-issues.bcf";a.click();URL.revokeObjectURL(url);toast("BCF 2.1-export aangemaakt.","success");
+}
 function wireObjectSearch(){const i=$("#t2-object-search");if(i)i.oninput=()=>{const q=i.value.toLowerCase();$$(".t2-object-row").forEach(x=>x.hidden=!x.textContent.toLowerCase().includes(q))}}
 function editTask(id){
  const t=(S.data.tasks||[]).find(x=>x.id===id);if(!t)return;
@@ -370,6 +394,8 @@ document.addEventListener("change",e=>{
  if(e.target.id==="t2-project-select")switchProject(e.target.value).catch(err=>toast(err.message,"error"));
  if(e.target.name==="supplierId"&&S.role==="staff"){S.supplierId=e.target.value;renderContent()}
  if(e.target.id==="t2-ifc-file"&&e.target.files?.[0])compareIfc(e.target.files[0]);
+ if(e.target.id==="t2-ids-file"&&e.target.files?.[0])loadIdsFile(e.target.files[0]);
+ if(e.target.id==="t2-bcf-file"&&e.target.files?.[0])loadBcfFile(e.target.files[0]);
 });
 document.addEventListener("submit",async e=>{
  const f=e.target;if(!f.matches("form"))return;e.preventDefault();
@@ -415,6 +441,8 @@ document.addEventListener("click",async e=>{
    case"validate-passport":await validatePassport();break;
    case"release-phase":await releasePhase();break;
    case"accept-delta":await acceptDelta(b.dataset.report);break;
+   case"validate-ids":await validateIds();break;
+   case"export-bcf":await exportBcf();break;
    case"compile":{const f=$("#t2-compile-form");if(f)await compilePackage(f);break}
   }
  }catch(err){toast(err.message,"error")}
