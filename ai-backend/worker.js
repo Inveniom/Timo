@@ -21,13 +21,23 @@ export class ThimoDatabase{
  constructor(ctx,env){this.ctx=ctx;this.env=env;this.sql=ctx.storage.sql;this.sql.exec("CREATE TABLE IF NOT EXISTS records(collection TEXT NOT NULL,id TEXT NOT NULL,project_id TEXT,data TEXT NOT NULL,updated_at TEXT NOT NULL,PRIMARY KEY(collection,id))");this.ensureColumn("records","project_id","TEXT");this.ensureColumn("records","data","TEXT NOT NULL DEFAULT '{}'");this.ensureColumn("records","updated_at","TEXT NOT NULL DEFAULT ''");this.sql.exec("CREATE INDEX IF NOT EXISTS records_collection_project ON records(collection,project_id)");this.sql.exec("CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY,role TEXT NOT NULL,project_id TEXT,customer_id TEXT,supplier_id TEXT,expires_at INTEGER NOT NULL)");this.ensureColumn("sessions","project_id","TEXT");this.ensureColumn("sessions","customer_id","TEXT");this.ensureColumn("sessions","supplier_id","TEXT");this.ensureColumn("sessions","expires_at","INTEGER NOT NULL DEFAULT 0");this.sql.exec("CREATE TABLE IF NOT EXISTS audit_events(id TEXT PRIMARY KEY,role TEXT NOT NULL,action TEXT NOT NULL,collection TEXT NOT NULL,record_id TEXT NOT NULL,created_at TEXT NOT NULL)");this.ensureColumn("audit_events","role","TEXT NOT NULL DEFAULT 'system'");this.ensureColumn("audit_events","action","TEXT NOT NULL DEFAULT 'migrated'");this.ensureColumn("audit_events","collection","TEXT NOT NULL DEFAULT 'records'");this.ensureColumn("audit_events","record_id","TEXT NOT NULL DEFAULT ''");this.ensureColumn("audit_events","created_at","TEXT NOT NULL DEFAULT ''");this.sql.exec("CREATE TABLE IF NOT EXISTS seed_metadata(key TEXT PRIMARY KEY,value TEXT NOT NULL)");this.seed()}
  ensureColumn(table,column,definition){const columns=this.sql.exec("PRAGMA table_info("+table+")").toArray();if(!columns.some(x=>x.name===column))this.sql.exec("ALTER TABLE "+table+" ADD COLUMN "+column+" "+definition)}
  seed(){
-  const version=this.sql.exec("SELECT value FROM seed_metadata WHERE key=?", "demo_seed_version").toArray()[0]?.value;
-  if(version==="v2")return;
-  const data=demoRecords(),stamp=iso();
+  const n=this.sql.exec("SELECT COUNT(*) AS n FROM records").toArray()[0]?.n||0,data=demoRecords(),stamp=iso();
+  if(n){
+   const has=this.sql.exec("SELECT COUNT(*) AS n FROM records WHERE collection='masterInfo'").toArray()[0]?.n||0;
+   if(!has)for(const record of(data.masterInfo||[]))this.put("masterInfo",record);
+   if(this.env.DEMO_MODE==="true"){
+    for(const collection of ["suppliers","tasks"]){
+     const existing=new Set(this.all(collection).map(x=>String(x.id)));
+     for(const record of(data[collection]||[]))if(!existing.has(String(record.id)))this.put(collection,record);
+    }
+   }
+   this.sql.exec("INSERT INTO seed_metadata(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value","demo_seed_version","v2");
+   return;
+  }
   for(const collection of collections){
-   const existing=new Set(this.all(collection).map(x=>String(x.id))),missing=(data[collection]||[]).filter(record=>!existing.has(String(record.id)));
-   for(let i=0;i<missing.length;i+=5){
-    const batch=missing.slice(i,i+5),values=batch.map(()=>"(?,?,?,?,?)").join(","),args=batch.flatMap(record=>[collection,String(record.id),record.projectId||(record.id&&record.id.startsWith("p-")?record.id:null),JSON.stringify(record),stamp]);
+   const records=data[collection]||[];
+   for(let i=0;i<records.length;i+=5){
+    const batch=records.slice(i,i+5),values=batch.map(()=>"(?,?,?,?,?)").join(","),args=batch.flatMap(record=>[collection,String(record.id),record.projectId||(record.id&&record.id.startsWith("p-")?record.id:null),JSON.stringify(record),stamp]);
     this.sql.exec("INSERT INTO records(collection,id,project_id,data,updated_at) VALUES "+values+" ON CONFLICT(collection,id) DO NOTHING",...args);
    }
   }
