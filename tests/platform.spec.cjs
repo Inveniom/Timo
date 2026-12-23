@@ -3,7 +3,6 @@ const { test, expect } = require("@playwright/test");
 test("Thimo365 v2 uses the real Worker for all three portals and renders IFC meshes", async ({ page }) => {
   test.setTimeout(300000);
   page.on("pageerror", e => console.log("PAGEERROR", e.stack || e.message));
-  page.on("console", msg => console.log("BROWSER_CONSOLE",msg.type(),msg.text()));
   page.on("response", async r => { if(r.url().includes("/api/")&&r.status()>=400)console.log("API_RESPONSE_ERROR",r.status(),r.url(),(await r.text()).slice(0,1200)); });
   page.on("dialog", d => d.accept());
   let demoDatabaseHeaderSeen=false;
@@ -32,7 +31,6 @@ test("Thimo365 v2 uses the real Worker for all three portals and renders IFC mes
   await expect(task).toHaveAttribute("draggable","true");
   await task.dragTo(page.locator('.t2-lane[data-lane="In uitvoering"]'));
   await expect(page.locator("#t2-toast")).toContainText("Planning bijgewerkt.");
-  console.log("TASK_AFTER_DROP",await page.locator(".t2-task-card").filter({hasText:"Acceptance · montage voorbereiden"}).evaluateAll(els=>els.map(el=>({lane:el.closest(".t2-lane")?.dataset.lane,status:el.querySelector("[data-task-status]")?.value}))));
   await expect(page.locator('.t2-lane[data-lane="In uitvoering"]')).toContainText("Acceptance · montage voorbereiden");
   await page.locator('[data-page="cockpit"]').click();
   await page.locator('[data-page="planning"]').click();
